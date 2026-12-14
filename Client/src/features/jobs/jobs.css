@@ -1,0 +1,5 @@
+/* Scoped overrides for the current starter's global h1/h2 rules. */
+.tb-jobs { color-scheme: dark; }
+.tb-jobs .tb-jobs-heading { margin: 0; color: #f8fafc; font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 750; line-height: 1.15; letter-spacing: -0.035em; }
+.tb-jobs .tb-job-title { margin: 0; color: #f8fafc; font-size: 1.125rem; font-weight: 650; line-height: 1.4; letter-spacing: normal; overflow-wrap: anywhere; }
+.tb-jobs button { cursor: pointer; }
