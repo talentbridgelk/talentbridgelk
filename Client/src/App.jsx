@@ -1,14 +1,38 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Toaster } from "react-hot-toast";
-import Home from "./features/home/home.jsx";
+
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+} from 'react-router-dom'
+
+import { Toaster } from 'react-hot-toast'
+
+import Home from './features/home/home.jsx'
+import Jobs from './features/jobs/jobs.jsx'
+
+function JobsRoute() {
+  const { search } = useLocation()
+
+  return <Jobs key={search} />
+}
 
 export default function App() {
   return (
     <BrowserRouter>
+
       <Toaster position="top-right" />
+
       <Routes>
+
+        {/* Homepage */}
         <Route path="/" element={<Home />} />
+
+        {/* Jobs and Internships Page */}
+        <Route path="/jobs" element={<JobsRoute />} />
+
       </Routes>
+
     </BrowserRouter>
-  );
+  )
 }
