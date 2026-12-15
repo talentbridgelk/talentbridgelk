@@ -8,6 +8,7 @@ import {
 
 import { Toaster } from 'react-hot-toast'
 
+import Navbar from './Components/navbar.jsx'
 import Home from './features/home/home.jsx'
 import Jobs from './features/jobs/jobs.jsx'
 
@@ -22,6 +23,9 @@ export default function App() {
     <BrowserRouter>
 
       <Toaster position="top-right" />
+
+      {/* Shared navigation */}
+      <Navbar />
 
       <Routes>
 
