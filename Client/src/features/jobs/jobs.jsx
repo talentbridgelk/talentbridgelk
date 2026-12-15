@@ -1,44 +1,89 @@
 import { useState } from 'react'
 import JobCard from './components/JobCard.jsx'
 import JobFilters from './components/JobFilters.jsx'
+import searchIcon from './assets/search.svg'
 import { mockJobs } from './data/mockJobs.js'
-import { filterJobs, initialFilters } from './data/filterJobs.js'
+import { filterJobs, getOptions, initialFilters, sortJobs, sortOptions } from './data/filterJobs.js'
 import './jobs.css'
+
+const filterLabels = { keyword: 'Keyword', type: 'Type', location: 'Location', category: 'Category', workMode: 'Work mode' }
 
 export default function Jobs() {
   const [filters, setFilters] = useState(initialFilters)
-  const locations = [...new Set(mockJobs.map((job) => job.location))].sort()
-  const categories = [...new Set(mockJobs.map((job) => job.category))].sort()
-  const visibleJobs = filterJobs(mockJobs, filters)
+  const [sort, setSort] = useState('default')
+  const locations = getOptions(mockJobs, 'location')
+  const categories = getOptions(mockJobs, 'category')
+  const workModes = getOptions(mockJobs, 'workMode')
+  const visibleJobs = sortJobs(filterJobs(mockJobs, filters), sort)
+  const activeFilters = Object.entries(filters).filter(([, value]) => value.trim())
+  const internshipCount = mockJobs.filter((job) => job.type === 'Internship').length
 
   function updateFilter(key, value) {
     setFilters((previous) => ({ ...previous, [key]: value }))
   }
 
+  function resetFilters() {
+    setFilters(initialFilters)
+    setSort('default')
+  }
+
   return (
-    <main className="tb-jobs min-h-screen bg-[#0d0c15] px-4 py-10 text-left text-slate-100 sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-8 space-y-3">
-          <p className="text-sm font-semibold uppercase tracking-widest text-violet-300">TalentBridgeLK / Jobs &amp; Interns</p>
-          <h1 className="tb-jobs-heading">Find your next career opportunity</h1>
-          <p className="max-w-2xl text-base text-slate-400">Discover internships and entry-level jobs, explore required skills and take the next step in your career.</p>
-        </header>
-        <JobFilters filters={filters} onChange={updateFilter} onReset={() => setFilters(initialFilters)} locations={locations} categories={categories} />
-        <div className="my-6 flex flex-wrap items-center justify-between gap-3 text-sm">
-          <p role="status" aria-live="polite" className="font-medium text-slate-200">{visibleJobs.length} {visibleJobs.length === 1 ? 'opportunity' : 'opportunities'} found</p>
-          <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-400">Demo listings · sample data</span>
-        </div>
-        {visibleJobs.length ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleJobs.map((job) => <JobCard key={job.id} job={job} />)}
+    <main className="tb-jobs min-h-screen bg-[#0d0c15] px-4 py-8 text-left text-slate-100 sm:px-6 lg:px-10">
+      <div className="tb-jobs-container mx-auto max-w-7xl">
+        <header className="tb-jobs-hero mb-6 rounded-3xl border border-violet-400/20 p-6 sm:p-9">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-300">TalentBridgeLK / Jobs &amp; Interns</p>
+          <h1 className="tb-jobs-heading">Find your next career opportunity.</h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-300">Discover internships and entry-level jobs. Explore the skills you need and find opportunities that fit your goals.</p>
+          <label className="mt-6 block max-w-3xl text-sm font-medium text-slate-200">
+            <span className="mb-2 block">Search opportunities</span>
+            <span className="relative block">
+              <img src={searchIcon} alt="" className="tb-search-icon pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2" />
+              <input type="search" value={filters.keyword} onChange={(e) => updateFilter('keyword', e.target.value)} placeholder="Job title, company or skill" className="tb-jobs-field w-full rounded-xl border border-white/10 bg-[#0d0c15] py-4 pl-12 pr-4 text-sm text-slate-100" />
+            </span>
+          </label>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-300">
+            <span className="tb-jobs-badge">{mockJobs.length} demo opportunities</span>
+            <span className="tb-jobs-badge">{internshipCount} internships</span>
+            <span className="tb-jobs-badge">{workModes.length} work modes</span>
           </div>
-        ) : (
-          <section className="rounded-2xl border border-dashed border-white/15 bg-[#161522] px-5 py-14 text-center">
-            <h2 className="tb-job-title">No matching opportunities</h2>
-            <p className="my-3 text-sm text-slate-400">Try a different keyword or clear your filters.</p>
-            <button type="button" onClick={() => setFilters(initialFilters)} className="rounded-lg bg-[#7c3aed] px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 focus-visible:ring-2 focus-visible:ring-violet-300">Clear filters</button>
+        </header>
+        <div className="tb-jobs-layout">
+          <JobFilters filters={filters} onChange={updateFilter} onReset={resetFilters} locations={locations} categories={categories} workModes={workModes} />
+          <section aria-label="Search results" className="min-w-0">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="tb-jobs-section-title">Explore opportunities</h2>
+                <p role="status" aria-live="polite" className="mt-1 text-sm text-slate-400">{visibleJobs.length} {visibleJobs.length === 1 ? 'opportunity' : 'opportunities'} found · Demo listings</p>
+              </div>
+              <label className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+                Sort by
+                <select value={sort} onChange={(e) => setSort(e.target.value)} className="tb-jobs-field rounded-lg border border-white/10 bg-[#161522] px-3 py-2 text-sm text-slate-100">
+                  {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            </div>
+            {activeFilters.length > 0 && (
+              <div aria-label="Active filters" className="mb-4 flex flex-wrap gap-2">
+                {activeFilters.map(([key, value]) => (
+                  <button key={key} type="button" onClick={() => updateFilter(key, '')} aria-label={`Remove ${filterLabels[key]} filter: ${value}`} className="tb-jobs-chip tb-jobs-badge tb-jobs-badge-accent">
+                    {filterLabels[key]}: {value} <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {visibleJobs.length ? (
+              <div className="tb-jobs-grid">
+                {visibleJobs.map((job) => <JobCard key={job.id} job={job} />)}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-white/15 bg-[#161522] px-5 py-14 text-center">
+                <h3 className="tb-job-title">No matching opportunities</h3>
+                <p className="my-3 text-sm text-slate-400">Try a different keyword or clear your filters.</p>
+                <button type="button" onClick={resetFilters} className="tb-jobs-primary rounded-lg bg-[#7c3aed] px-4 py-2 text-sm font-semibold text-white">Clear filters</button>
+              </div>
+            )}
           </section>
-        )}
+        </div>
       </div>
     </main>
   )
