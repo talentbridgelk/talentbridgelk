@@ -5,6 +5,7 @@ import { NavLink } from 'react-router-dom'
 const navigationLinks = [
   { label: 'Home', path: '/' },
   { label: 'Jobs & Interns', path: '/jobs' },
+  { label: 'FAQ', path: '/faq' },
 ]
 
 export default function Navbar() {
