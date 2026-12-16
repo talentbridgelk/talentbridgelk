@@ -11,6 +11,7 @@ import { Toaster } from 'react-hot-toast'
 import Navbar from './Components/navbar.jsx'
 import Home from './features/home/home.jsx'
 import Jobs from './features/jobs/jobs.jsx'
+import FAQ from './features/faq/faq.jsx'
 
 function JobsRoute() {
   const { search } = useLocation()
@@ -34,6 +35,9 @@ export default function App() {
 
         {/* Jobs and Internships Page */}
         <Route path="/jobs" element={<JobsRoute />} />
+
+        {/* FAQ Page */}
+        <Route path="/faq" element={<FAQ />} />
 
       </Routes>
 
