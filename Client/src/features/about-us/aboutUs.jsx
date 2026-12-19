@@ -162,25 +162,29 @@ const aboutUs = () => {
         </div>
 
         {/* ── Stats strip ── */}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-20">
           {stats.map(({ value, label }) => (
             <div
               key={label}
-              className="flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-2xl py-7 px-4 text-center"
+              className="flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-2xl py-7 px-4 text-center backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/30 hover:bg-purple-500/[0.07]"
             >
-              <span className="text-3xl font-bold bg-linear-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
+              <span className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
                 {value}
               </span>
+
               <span className="text-white/50 text-sm mt-1">{label}</span>
             </div>
           ))}
         </div>
 
         {/* ── Mission ── */}
-        <div className="flex flex-col lg:flex-row gap-10 items-center mb-24">
+        <div className="flex flex-col lg:flex-row gap-10 items-center mb-25">
           {/* Text */}
           <div className="flex-1">
-            <h2 className="text-2xl md:text-3xl font-bold mb-4">Our Mission</h2>
+            <h2 className="text-2xl md:text-3xl font-bold mb-8 relative w-fit after:content-[''] after:absolute after:left-0 after:-bottom-1 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-1000 hover:after:w-[150%]">
+              Our Mission
+            </h2>
             <p className="text-white/55 leading-relaxed mb-4">
               We want every Sri Lankan IT undergraduate to walk into their first
               internship or job interview fully prepared — knowing exactly what
@@ -238,7 +242,7 @@ const aboutUs = () => {
 
         {/* ── Values ── */}
         <div className="mb-24">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-10">
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-10 relative w-fit mx-auto after:content-[''] after:absolute after:left-1/2 after:-bottom-2 after:-translate-x-1/2 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-1000 hover:after:w-[150%]">
             What we stand for
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -259,7 +263,7 @@ const aboutUs = () => {
 
         {/* ── Team ── */}
         <div className="mb-24">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-2">
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-6  relative w-fit mx-auto after:content-[''] after:absolute after:left-1/2 after:-bottom-2 after:-translate-x-1/2 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-1000 hover:after:w-[150%]">
             Meet the team
           </h2>
           <p className="text-white/45 text-center text-sm mb-10">
@@ -302,7 +306,7 @@ const aboutUs = () => {
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <button
-              onClick={() => onNavigate?.("jobs")}
+              onClick={() => navigate("/jobs")}
               className="px-8 py-3 rounded-full bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold text-sm transition-all duration-200 shadow-lg shadow-purple-900/30"
             >
               Browse Jobs & Internships →
