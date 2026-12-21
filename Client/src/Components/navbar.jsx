@@ -6,6 +6,7 @@ const navigationLinks = [
   { label: "Jobs & Interns", path: "/jobs" },
   { label: "FAQ", path: "/faq" },
   { label: "AboutUs", path: "/About_us" },
+  { label: 'Roadmap', path: '/roadmap' },
 ];
 
 export default function Navbar() {
