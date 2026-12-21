@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { LogIn } from "lucide-react";
 
 const navigationLinks = [
   { label: "Home", path: "/" },
@@ -20,6 +21,16 @@ export default function Navbar() {
           ? "bg-violet-500/15 text-violet-300"
           : "text-slate-300 hover:bg-white/5 hover:text-white"
       }`;
+  }
+
+  function getLoginButtonClass({ isActive }) {
+    return `inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+      transition-colors focus-visible:outline-2
+      focus-visible:outline-violet-300 ${
+        isActive
+          ? 'bg-violet-500 text-white ring-2 ring-violet-300/60'
+          : 'bg-violet-600 text-white hover:bg-violet-500'
+      }`
   }
 
   return (
@@ -55,6 +66,16 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
+
+          <NavLink
+            to="/login"
+            className={({ isActive }) =>
+              `ml-2 ${getLoginButtonClass({ isActive })}`
+            }
+          >
+            <LogIn size={16} />
+            Log In
+          </NavLink>
         </div>
 
         {/* Mobile menu button */}
@@ -87,6 +108,17 @@ export default function Navbar() {
                 {link.label}
               </NavLink>
             ))}
+
+            <NavLink
+              to="/login"
+              onClick={() => setIsMenuOpen(false)}
+              className={({ isActive }) =>
+                `mt-1 w-full ${getLoginButtonClass({ isActive })}`
+              }
+            >
+              <LogIn size={16} />
+              Log In
+            </NavLink>
           </div>
         </div>
       </nav>

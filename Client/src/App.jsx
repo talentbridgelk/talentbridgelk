@@ -7,7 +7,8 @@ import Home from "./features/home/home.jsx";
 import Jobs from "./features/jobs/jobs.jsx";
 import FAQ from "./features/faq/faq.jsx";
 import AboutUs from "./features/about_us/about_us.jsx";
-import Roadmap from './features/roadmap/roadmap.jsx';
+import Roadmap from "./features/roadmap/roadmap.jsx";
+import Login from "./features/auth/login.jsx";
 
 function JobsRoute() {
   const { search } = useLocation();
@@ -35,11 +36,12 @@ export default function App() {
 
         {/* FAQ Page */}
         <Route path="/faq" element={<FAQ />} />
-        
+
         {/* About page */}
         <Route path="/about_us" element={<AboutUs />} />
 
-        
+        {/* Login Page */}
+        <Route path="/login" element={<Login />} />
       </Routes>
     </BrowserRouter>
   );
