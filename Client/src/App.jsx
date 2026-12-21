@@ -2,9 +2,22 @@ import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
+import Navbar from './Components/navbar.jsx'
+import Roadmap from './features/roadmap/roadmap.jsx'
 import './App.css'
 
 function App() {
+  // The starter uses ordinary links. Vite serves index.html for direct route visits.
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  return (
+    <>
+      <Navbar path={path} />
+      {path === '/roadmap' ? <Roadmap /> : <StarterPage />}
+    </>
+  )
+}
+
+function StarterPage() {
   const [count, setCount] = useState(0)
 
   return (
