@@ -1,35 +1,28 @@
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  useLocation,
-} from 'react-router-dom'
+import { Toaster } from "react-hot-toast";
 
-import { Toaster } from 'react-hot-toast'
-
-import Navbar from './Components/navbar.jsx'
-import Home from './features/home/home.jsx'
-import Jobs from './features/jobs/jobs.jsx'
-import Roadmap from './features/roadmap/roadmap.jsx'
+import Navbar from "./Components/navbar.jsx";
+import Home from "./features/home/home.jsx";
+import Jobs from "./features/jobs/jobs.jsx";
+import FAQ from "./features/faq/faq.jsx";
+import AboutUs from "./features/about_us/about_us.jsx";
 
 function JobsRoute() {
-  const { search } = useLocation()
+  const { search } = useLocation();
 
-  return <Jobs key={search} />
+  return <Jobs key={search} />;
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-
       <Toaster position="top-right" />
 
       {/* Shared navigation */}
       <Navbar />
 
       <Routes>
-
         {/* Homepage */}
         <Route path="/" element={<Home />} />
 
@@ -39,8 +32,9 @@ export default function App() {
         {/* Career Roadmap Page */}
         <Route path="/roadmap" element={<Roadmap />} />
 
+        {/* FAQ Page */}
+        <Route path="/about_us" element={<AboutUs />} />
       </Routes>
-
     </BrowserRouter>
-  )
+  );
 }
