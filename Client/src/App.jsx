@@ -34,7 +34,7 @@ export default function App() {
         <Route path="/roadmap" element={<Roadmap />} />
 
         {/* FAQ Page */}
-        <Route path="/about_us" element={<FAQ />} />
+        <Route path="/faq" element={<FAQ />} />
         
         {/* About page */}
         <Route path="/about_us" element={<AboutUs />} />
