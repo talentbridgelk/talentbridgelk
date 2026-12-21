@@ -29,8 +29,8 @@ export default function App() {
         {/* Jobs and Internships Page */}
         <Route path="/jobs" element={<JobsRoute />} />
 
-        {/* FAQ Page */}
-        <Route path="/faq" element={<FAQ />} />
+        {/* Career Roadmap Page */}
+        <Route path="/roadmap" element={<Roadmap />} />
 
         {/* FAQ Page */}
         <Route path="/about_us" element={<AboutUs />} />
