@@ -1,0 +1,26 @@
+/* Feature-scoped styles; no global layout overrides. Tailwind v4 utilities remain in JSX. */
+.tb-jobs { color-scheme: dark; width: 100%; min-width: 0; text-align: left; }
+.tb-jobs, .tb-jobs * { box-sizing: border-box; }
+.tb-jobs .tb-jobs-heading { margin: 0; color: #f8fafc; font-size: clamp(1.9rem, 4vw, 3.1rem); font-weight: 750; line-height: 1.12; letter-spacing: -0.035em; }
+.tb-jobs .tb-jobs-section-title, .tb-jobs .tb-job-title { margin: 0; color: #f8fafc; font-size: 1.125rem; font-weight: 650; line-height: 1.4; letter-spacing: normal; overflow-wrap: anywhere; }
+.tb-jobs .tb-jobs-hero { background: radial-gradient(ellipse at 90% 10%, #322047 0%, transparent 65%), #181425; }
+.tb-jobs .tb-jobs-layout { display: grid; gap: 1.5rem; align-items: start; grid-template-columns: minmax(0,1fr); }
+.tb-jobs .tb-jobs-filter-grid, .tb-jobs .tb-jobs-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+.tb-jobs .tb-jobs-panel, .tb-jobs .tb-job-card { min-width: 0; }
+.tb-jobs .tb-job-card { transition: border-color .18s ease, box-shadow .18s ease; }
+.tb-jobs .tb-job-card:hover { border-color: #7652be; box-shadow: 0 8px 24px #08060e55; }
+.tb-jobs .tb-jobs-badge { display: inline-flex; align-items: center; max-width: 100%; overflow-wrap: anywhere; border: 1px solid #ffffff1a; border-radius: 999px; padding: .3rem .65rem; font-size: .75rem; line-height: 1.4; color: #cbd5e1; background: #ffffff08; }
+.tb-jobs .tb-jobs-badge-accent { color: #e0d3ff; background: #7c3aed20; border-color: #a78bfa45; }
+.tb-jobs .tb-jobs-chip { white-space: normal; text-align: left; gap: .5rem; }
+.tb-jobs .tb-jobs-field { min-width: 0; max-width: 100%; font-family: inherit; }
+.tb-jobs .tb-search-icon { width: 1.25rem; height: 1.25rem; }
+.tb-jobs button { cursor: pointer; font-family: inherit; }
+.tb-jobs .tb-jobs-link { background: transparent; border: 0; padding: .5rem; }
+.tb-jobs .tb-jobs-link:hover { background: #7c3aed20; border-radius: .5rem; }
+.tb-jobs .tb-jobs-primary { border: 1px solid transparent; transition: background-color .18s ease; }
+.tb-jobs .tb-jobs-primary:hover { background-color: #6d28d9; }
+.tb-jobs :is(button, input, select):focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
+.tb-jobs [hidden] { display: none !important; }
+@media (min-width: 640px) { .tb-jobs .tb-jobs-filter-grid, .tb-jobs .tb-jobs-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (min-width: 1024px) { .tb-jobs .tb-jobs-layout { grid-template-columns: minmax(230px, 270px) minmax(0,1fr); } .tb-jobs .tb-jobs-filter-grid { grid-template-columns: minmax(0,1fr); } }
+@media (prefers-reduced-motion: reduce) { .tb-jobs *, .tb-jobs *::before, .tb-jobs *::after { transition: none !important; } }
