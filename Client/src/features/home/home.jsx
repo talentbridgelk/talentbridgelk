@@ -11,7 +11,12 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-const TRENDING = ["DevOps Engineer", "Data Analyst", "Machine Learning", "Frontend Developer"];
+const TRENDING = [
+  "DevOps Engineer",
+  "Data Analyst",
+  "Machine Learning",
+  "Frontend Developer",
+];
 
 const FEATURES = [
   {
@@ -32,10 +37,26 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { icon: UserPlus, title: "Create your profile", text: "Add your skills and upload your CV." },
-  { icon: Search, title: "Find opportunities", text: "Search internships and entry-level jobs." },
-  { icon: FileText, title: "Apply in one click", text: "Your CV is sent to the employer instantly." },
-  { icon: Rocket, title: "Grow your skills", text: "Follow your roadmap to qualify for your dream role." },
+  {
+    icon: UserPlus,
+    title: "Create your profile",
+    text: "Add your skills and upload your CV.",
+  },
+  {
+    icon: Search,
+    title: "Find opportunities",
+    text: "Search internships and entry-level jobs.",
+  },
+  {
+    icon: FileText,
+    title: "Apply in one click",
+    text: "Your CV is sent to the employer instantly.",
+  },
+  {
+    icon: Rocket,
+    title: "Grow your skills",
+    text: "Follow your roadmap to qualify for your dream role.",
+  },
 ];
 
 export default function Home() {
@@ -66,7 +87,8 @@ export default function Home() {
           Meet Talentbridge <span className="text-violet-500">LK</span>
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-gray-400">
-          Search for better internships and jobs, and learn exactly what you need to qualify.
+          Search for better internships and jobs, and learn exactly what you
+          need to qualify.
         </p>
 
         <div className="mx-auto mt-8 flex max-w-xl flex-col gap-2 sm:flex-row">
@@ -90,7 +112,9 @@ export default function Home() {
 
       {/* Trending */}
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <h2 className="mb-4 text-sm font-semibold text-gray-300">Trending internships / jobs</h2>
+        <h2 className="mb-4 text-sm font-semibold text-gray-300">
+          Trending internships / jobs
+        </h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {TRENDING.map((role) => (
             <button
@@ -106,10 +130,15 @@ export default function Home() {
 
       {/* Why TalentBridge */}
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <h2 className="mb-6 text-center text-2xl font-bold">Why TalentBridge?</h2>
+        <h2 className="mb-6 text-center text-2xl font-bold">
+          Why TalentBridge?
+        </h2>
         <div className="grid gap-4 md:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+            <div
+              key={title}
+              className="rounded-xl border border-gray-800 bg-gray-900 p-5"
+            >
               <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
                 <Icon size={18} />
               </div>
@@ -125,7 +154,10 @@ export default function Home() {
         <h2 className="mb-6 text-center text-2xl font-bold">How it works</h2>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
-            <li key={title} className="rounded-xl border border-gray-800 bg-gray-900 p-5 text-center">
+            <li
+              key={title}
+              className="rounded-xl border border-gray-800 bg-gray-900 p-5 text-center"
+            >
               <Icon className="mx-auto mb-3 text-violet-400" size={22} />
               <h3 className="text-sm font-semibold">
                 {i + 1}. {title}
@@ -139,7 +171,9 @@ export default function Home() {
       {/* Call to action */}
       <section className="px-4 pt-6 pb-16 sm:px-6 sm:pb-20">
         <div className="mx-auto max-w-2xl rounded-2xl bg-gradient-to-r from-violet-700 to-violet-500 px-6 py-10 sm:px-12 sm:py-12 text-center">
-          <h2 className="text-2xl font-bold text-white">Ready to start your career journey?</h2>
+          <h2 className="text-2xl font-bold text-white">
+            Ready to start your career journey?
+          </h2>
           <p className="mt-2 text-sm text-violet-100">
             Create a free account and find your first opportunity today.
           </p>

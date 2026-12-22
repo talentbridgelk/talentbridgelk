@@ -17,7 +17,7 @@ const Footer = () => {
 
       <div className="relative max-w-7xl mx-auto px-6 md:px-10">
         {/* Main Footer */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-16 py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-16 py-8">
           {/* Brand */}
           <div className="lg:col-span-1">
             <a href="/" className="inline-flex items-center gap-3 mb-6 group">
@@ -183,7 +183,7 @@ const Footer = () => {
         </div>
 
         {/* Bottom Section */}
-        <div className="border-t border-white/[0.08] py-6">
+        <div className="border-t border-white/[0.08] py-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <p className="text-xs text-gray-500 text-center md:text-left">
               © {new Date().getFullYear()}{" "}
