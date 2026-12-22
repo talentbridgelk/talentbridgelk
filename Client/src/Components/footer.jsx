@@ -38,29 +38,102 @@ const Footer = () => {
             </p>
 
             {/* Social Links */}
+
+            {/* Social Links */}
             <div className="flex items-center gap-3 mt-7">
+              {/* Facebook */}
               <a
-                href="#"
+                href="https://facebook.com/your-page"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:border-purple-500 hover:text-white transition-all duration-300"
+                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:text-white hover:border-purple-500 transition-all duration-300"
               >
-                <span className="font-bold text-lg">f</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[18px] h-[18px]"
+                  fill="currentColor"
+                >
+                  <path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4z" />
+                </svg>
               </a>
 
+              {/* Instagram */}
               <a
-                href="#"
+                href="https://instagram.com/your-page"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:text-white hover:border-purple-500 transition-all duration-300"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[18px] h-[18px]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle
+                    cx="17.5"
+                    cy="6.5"
+                    r="1"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                </svg>
+              </a>
+
+              {/* LinkedIn */}
+              <a
+                href="https://linkedin.com/company/your-page"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="LinkedIn"
-                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:border-purple-500 hover:text-white transition-all duration-300"
+                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:text-white hover:border-purple-500 transition-all duration-300"
               >
-                <span className="font-bold text-sm">in</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[18px] h-[18px]"
+                  fill="currentColor"
+                >
+                  <path d="M5.2 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4ZM3.4 9h3.6v12H3.4V9Zm5.8 0h3.5v1.6h.1A3.8 3.8 0 0 1 16.2 8c3.7 0 4.4 2.4 4.4 5.5V21H17v-6.7c0-1.6 0-3.7-2.2-3.7s-2.5 1.7-2.5 3.6V21H9.2V9Z" />
+                </svg>
               </a>
 
+              {/* GitHub */}
               <a
-                href="#"
+                href="https://github.com/your-page"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="GitHub"
-                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:border-purple-500 hover:text-white transition-all duration-300"
+                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:text-white hover:border-purple-500 transition-all duration-300"
               >
-                <span className="font-bold text-xs">GH</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[18px] h-[18px]"
+                  fill="currentColor"
+                >
+                  <path d="M12 .9a11.1 11.1 0 0 0-3.5 21.6c.6.1.8-.2.8-.5v-2c-3.4.7-4.1-1.4-4.1-1.4-.5-1.3-1.3-1.6-1.3-1.6-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.6-1.3-5.6-6A4.7 4.7 0 0 1 5.7 7.5a4.4 4.4 0 0 1 .1-3.3s1-.3 3.4 1.3a11.7 11.7 0 0 1 6.2 0c2.4-1.6 3.4-1.3 3.4-1.3a4.4 4.4 0 0 1 .1 3.3 4.7 4.7 0 0 1 1.2 3.3c0 4.7-2.9 5.7-5.6 6 .4.3.8 1 .8 2v3c0 .3.2.6.8.5A11.1 11.1 0 0 0 12 .9Z" />
+                </svg>
+              </a>
+
+              {/* YouTube */}
+              <a
+                href="https://youtube.com/@your-page"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-gray-400 hover:bg-purple-600 hover:text-white hover:border-purple-500 transition-all duration-300"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[19px] h-[19px]"
+                  fill="currentColor"
+                >
+                  <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z" />
+                </svg>
               </a>
             </div>
           </div>
@@ -99,7 +172,7 @@ const Footer = () => {
 
               <li>
                 <a
-                  href="/about-us"
+                  href="/about_us"
                   className="hover:text-purple-400 transition-colors duration-200"
                 >
                   About Us
