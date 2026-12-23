@@ -8,8 +8,8 @@ import Jobs from "./features/jobs/jobs.jsx";
 import FAQ from "./features/faq/faq.jsx";
 import AboutUs from "./features/about_us/about_us.jsx";
 import Roadmap from "./features/roadmap/roadmap.jsx";
-import Login from "./features/auth/login.jsx";
-import Signup from "./features/auth/signup";
+import Login from "./features/login/login.jsx";
+import Signup from "./features/signup/signup.jsx";
 
 function JobsRoute() {
   const { search } = useLocation();
