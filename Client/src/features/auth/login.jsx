@@ -357,14 +357,14 @@ export default function Login() {
             Don&apos;t have an account?{' '}
             <button
               type="button"
-              onClick={() =>
-                toast('Sign up page is coming soon.', {
-                  icon: 'ℹ️',
-                })
-              }
+              className="font-medium text-violet-400 transition-colors hover:text-violet-300 focus-visible:outline-2 focus-visible:outline-violet-400"
+            >
+            <Link
+              to="/signup"
               className="font-medium text-violet-400 transition-colors hover:text-violet-300 focus-visible:outline-2 focus-visible:outline-violet-400"
             >
               Create account
+            </Link>
             </button>
           </p>
         </section>
