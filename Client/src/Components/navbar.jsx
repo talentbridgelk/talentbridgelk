@@ -5,7 +5,9 @@ import { LogIn } from "lucide-react";
 const navigationLinks = [
   { label: "Home", path: "/" },
   { label: "Jobs & Interns", path: "/jobs" },
-  { label: "Roadmap", path: "/roadmap" },
+  { label: "FAQ", path: "/faq" },
+  { label: "AboutUs", path: "/About_us" },
+  { label: 'Roadmap', path: '/roadmap' },
 ];
 
 export default function Navbar() {
@@ -26,9 +28,9 @@ export default function Navbar() {
       transition-colors focus-visible:outline-2
       focus-visible:outline-violet-300 ${
         isActive
-          ? "bg-violet-500 text-white ring-2 ring-violet-300/60"
-          : "bg-violet-600 text-white hover:bg-violet-500"
-      }`;
+          ? 'bg-violet-500 text-white ring-2 ring-violet-300/60'
+          : 'bg-violet-600 text-white hover:bg-violet-500'
+      }`
   }
 
   return (
