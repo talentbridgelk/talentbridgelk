@@ -10,6 +10,7 @@ import AboutUs from "./features/about_us/about_us.jsx";
 import Roadmap from "./features/roadmap/roadmap.jsx";
 import Login from "./features/auth/login.jsx";
 import Register from "./features/auth/register.jsx";
+import Footer from "./Components/footer.jsx";
 
 function JobsRoute() {
   const { search } = useLocation();
@@ -47,6 +48,7 @@ export default function App() {
         {/* Register Page */}
         <Route path="/register" element={<Register />} />
       </Routes>
+      <Footer />
     </BrowserRouter>
   );
 }
