@@ -355,17 +355,13 @@ export default function Login() {
           {/* Footer prompt */}
           <p className="mt-6 border-t border-gray-800 pt-5 text-center text-sm text-gray-400">
             Don&apos;t have an account?{' '}
-            <button
-              type="button"
-              onClick={() =>
-                toast('Sign up page is coming soon.', {
-                  icon: 'ℹ️',
-                })
-              }
+            <Link
+              to="/register"
+              state={{ accountType }}
               className="font-medium text-violet-400 transition-colors hover:text-violet-300 focus-visible:outline-2 focus-visible:outline-violet-400"
             >
               Create account
-            </button>
+            </Link>
           </p>
         </section>
       </div>
