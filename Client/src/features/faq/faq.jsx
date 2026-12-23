@@ -1,10 +1,8 @@
-<<<<<<< Updated upstream
-
-import { useEffect, useId, useState } from "react";
-=======
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
->>>>>>> Stashed changes
+=======
+import { useEffect, useMemo, useState } from "react";
+>>>>>>> qa
 import {
   ArrowRight,
   Building2,
@@ -13,27 +11,32 @@ import {
   GraduationCap,
   LifeBuoy,
   Mail,
-<<<<<<< Updated upstream
+  Search,
+  SearchX,
 } from "lucide-react";
 
 /* -------------------------------------------------- */
 /* FAQ CONTENT                                        */
 /* -------------------------------------------------- */
 
-=======
-  Search,
-  SearchX,
-} from "lucide-react";
-
 /* Answers reflect the prototype behaviour described in the project report
    (PDF CVs up to 2 MB, rule-based skill match, demand-ranked roadmap,
    pending / shortlisted / rejected statuses). */
->>>>>>> Stashed changes
+=======
+  Search,
+  X,
+  ArrowUpRight,
+  CircleHelp,
+  Sparkles,
+  MessageCircle,
+} from "lucide-react";
+
+>>>>>>> qa
 const FAQS = {
   students: [
     {
       q: "How do I create a student account?",
-      a: "Choose Get started, register with your email and select the student role. After signing in, open My Profile to add your degree, university and skills.",
+      a: "Choose Get Started, register with your email and select the student role. After signing in, open My Profile to add your degree, university and skills.",
     },
     {
       q: "How do I apply for an internship?",
@@ -63,7 +66,7 @@ const FAQS = {
     },
     {
       q: "How do I post a vacancy?",
-      a: "Open the Post a job tab, enter the title, company, location, type, stipend and required skills (comma separated), then submit. Listed skills power the student skill match.",
+      a: "Open the Post a Job tab, enter the title, company, location, type, stipend and required skills (comma separated), then submit. Listed skills power the student skill match.",
     },
     {
       q: "How do I review applicants?",
@@ -80,14 +83,10 @@ const FAQS = {
   ],
 };
 
-/* -------------------------------------------------- */
-/* FAQ TABS                                           */
-/* -------------------------------------------------- */
-
 const TABS = [
   {
     id: "students",
-    label: "Students / Interns",
+    label: "Students & Interns",
     icon: GraduationCap,
     blurb: "Accounts, applications and your career roadmap.",
   },
@@ -99,23 +98,6 @@ const TABS = [
   },
 ];
 
-<<<<<<< Updated upstream
-/* -------------------------------------------------- */
-/* ACCORDION ITEM                                     */
-/* -------------------------------------------------- */
-
-function AccordionItem({ q, a, open, onToggle }) {
-  const uid = useId();
-  const panelId = `${uid}-panel`;
-  const btnId = `${uid}-button`;
-
-  return (
-    <article
-      className={`group overflow-hidden rounded-xl sm:rounded-2xl border transition-all duration-300 ${
-        open
-          ? "border-violet-500/60 bg-[#1c192b] shadow-lg shadow-violet-950/10"
-          : "border-white/10 bg-[#161522] hover:border-violet-500/30"
-=======
 const DOTTED_BG =
   "bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]";
 
@@ -170,19 +152,21 @@ function HeroIllustration() {
   );
 }
 
-/* --------------------------- Accordion item --------------------------- */
+/* -------------------------------------------------- */
+/* ACCORDION ITEM                                     */
+/* -------------------------------------------------- */
+
 function AccordionItem({ index, q, a, open, onToggle }) {
   const uid = useId();
   const panelId = `${uid}-panel`;
-  const btnId = `${uid}-btn`;
+  const btnId = `${uid}-button`;
 
   return (
-    <div
-      className={`rounded-2xl border bg-[#12101c] transition-colors ${
+    <article
+      className={`group overflow-hidden rounded-xl sm:rounded-2xl border transition-all duration-300 ${
         open
-          ? "border-[#7c3aed]/60 shadow-lg shadow-[#7c3aed]/10"
-          : "border-white/10 hover:border-white/20"
->>>>>>> Stashed changes
+          ? "border-violet-500/60 bg-[#1c192b] shadow-lg shadow-violet-950/10"
+          : "border-white/10 bg-[#161522] hover:border-violet-500/30"
       }`}
     >
       <h3>
@@ -192,13 +176,18 @@ function AccordionItem({ index, q, a, open, onToggle }) {
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-<<<<<<< Updated upstream
           className="flex w-full min-h-[60px] sm:min-h-[68px] items-center justify-between gap-3 sm:gap-5 px-4 py-4 sm:px-6 sm:py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400"
         >
+          <span
+            className={`grid size-8 shrink-0 place-items-center rounded-lg text-xs font-semibold transition-colors ${
+              open ? "bg-[#7c3aed] text-white" : "bg-[#7c3aed]/20 text-violet-300"
+            }`}
+          >
+            {String(index + 1).padStart(2, "0")}
+          </span>
           <span className="min-w-0 flex-1 text-sm sm:text-base font-semibold leading-relaxed text-white break-words">
             {q}
           </span>
-
           <span
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
               open
@@ -210,33 +199,10 @@ function AccordionItem({ index, q, a, open, onToggle }) {
           </span>
         </button>
       </h3>
-
-=======
-          className="flex w-full items-center gap-3 rounded-2xl px-4 py-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 sm:px-5"
-        >
-          <span
-            className={`grid size-8 shrink-0 place-items-center rounded-lg text-xs font-semibold transition-colors ${
-              open ? "bg-[#7c3aed] text-white" : "bg-[#7c3aed]/20 text-violet-300"
-            }`}
-          >
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <span className="flex-1 text-sm font-semibold text-white sm:text-base">{q}</span>
-          <ChevronDown
-            size={18}
-            aria-hidden="true"
-            className={`shrink-0 text-violet-400 transition-transform duration-300 ${
-              open ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-      </h3>
->>>>>>> Stashed changes
       <div
         id={panelId}
         role="region"
         aria-labelledby={btnId}
-<<<<<<< Updated upstream
         aria-hidden={!open}
         className={`grid transition-all duration-300 ease-in-out motion-reduce:transition-none ${
           open
@@ -245,20 +211,11 @@ function AccordionItem({ index, q, a, open, onToggle }) {
         }`}
       >
         <div className="overflow-hidden">
-          <p className="border-t border-white/5 px-4 py-4 sm:px-6 sm:py-5 text-sm leading-7 text-slate-300 break-words">
-=======
-        className={`grid transition-all duration-300 ease-in-out ${
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
-      >
-        <div className="overflow-hidden">
-          <p className="px-4 pb-5 pl-[3.75rem] text-sm leading-relaxed text-slate-300 sm:px-5 sm:pl-[4.25rem]">
->>>>>>> Stashed changes
+          <p className="border-t border-white/5 px-4 py-4 sm:px-6 sm:py-5 text-sm leading-7 text-slate-300 break-words pl-[3.75rem] sm:pl-[4.25rem]">
             {a}
           </p>
         </div>
       </div>
-<<<<<<< Updated upstream
     </article>
   );
 }
@@ -269,162 +226,350 @@ function AccordionItem({ index, q, a, open, onToggle }) {
 
 export default function FAQ() {
   const [tab, setTab] = useState("students");
-  const [openIndex, setOpenIndex] = useState(0);
+  const [openKey, setOpenKey] = useState("students-0");
+  const [search, setSearch] = useState("");
 =======
-    </div>
-  );
-}
-
-/* ------------------------------ Page ------------------------------ */
 export default function Faq() {
   const [tab, setTab] = useState("students");
-  const [openKey, setOpenKey] = useState("students-0");
-  const [query, setQuery] = useState("");
->>>>>>> Stashed changes
+  const [search, setSearch] = useState("");
+  const [openItems, setOpenItems] = useState([0]);
+
+  const currentFaqs = FAQS[tab];
+>>>>>>> qa
 
   useEffect(() => {
-    document.title = "FAQ | TalentBridgeLK";
+    document.title = "Frequently Asked Questions | TalentBridgeLK";
   }, []);
 
-<<<<<<< Updated upstream
+  const filteredFaqs = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return currentFaqs.map((item, index) => ({
+      ...item,
+      originalIndex: index,
+    }));
+
+    return currentFaqs
+      .map((item, index) => ({
+        ...item,
+        originalIndex: index,
+      }))
+      .filter(
+        (item) =>
+          item.q.toLowerCase().includes(query) ||
+          item.a.toLowerCase().includes(query)
+      );
+  }, [currentFaqs, search]);
   const switchTab = (id) => {
     setTab(id);
-    setOpenIndex(0);
+    setSearch("");
+    setOpenItems([0]);
   };
 
+  const toggleItem = (index) => {
+    setOpenItems((previous) =>
+      previous.includes(index)
+        ? previous.filter((item) => item !== index)
+        : [...previous, index]
+    );
+  };
+
+  const expandAll = () => {
+    setOpenItems(
+      openItems.length === filteredFaqs.length
+        ? []
+        : filteredFaqs.map((item) => item.originalIndex)
+    );
+  };
+
+  const allExpanded =
+    filteredFaqs.length > 0 &&
+    filteredFaqs.every((item) =>
+      openItems.includes(item.originalIndex)
+    );
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0d0c15] px-4 py-10 text-white sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+    <main className="relative min-h-screen overflow-hidden bg-[#0d0c15] px-4 py-12 text-white sm:px-6">
 
       {/* Background decoration */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-violet-600/10 blur-[100px]"
-      />
+      <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-violet-700/10 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-40 top-96 h-96 w-96 rounded-full bg-purple-600/10 blur-[120px]" />
 
-      <div className="relative mx-auto w-full max-w-4xl">
+      <div className="relative mx-auto max-w-4xl">
 
-        {/* HEADER */}
-        <header className="mx-auto max-w-2xl text-center">
+        {/* Header */}
+        <header className="mb-10 text-center">
 
-          <span className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-violet-300">
-            <LifeBuoy size={15} />
-            Help Center
-          </span>
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-semibold tracking-wide text-violet-300">
+            <Sparkles size={14} />
+            HELP CENTER
+          </div>
 
-          <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl md:text-5xl">
-            Frequently asked
-            <span className="block text-violet-400">
-              questions
+          <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
+            Frequently Asked
+            <span className="mt-2 block bg-gradient-to-r from-violet-400 to-purple-300 bg-clip-text text-transparent">
+              Questions
             </span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-            Find answers to common questions about accounts,
-            applications, career roadmaps and posting jobs.
+            Everything you need to know about TalentBridgeLK.
+            Find answers about student accounts, internships,
+            career roadmaps and employer services.
           </p>
 
         </header>
 
-        {/* CATEGORY TABS */}
-        <div className="mx-auto mt-8 w-full max-w-xl sm:mt-10">
+        {/* Search */}
+        <div className="mx-auto mb-8 max-w-2xl">
 
-          <div
-            role="tablist"
-            aria-label="FAQ categories"
-            className="grid grid-cols-1 gap-2 rounded-2xl border border-white/10 bg-[#161522] p-2 sm:grid-cols-2"
-          >
+          <div className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-[#171624] px-5 py-4 shadow-xl shadow-black/10 transition-all focus-within:border-violet-500/60 focus-within:ring-4 focus-within:ring-violet-500/10">
 
-            {TABS.map(({ id, label, icon: Icon }) => {
-              const active = tab === id;
+            <Search
+              size={20}
+              className="shrink-0 text-violet-400"
+            />
 
-              return (
-                <button
-                  key={id}
-                  id={`tab-${id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  aria-controls="faq-panel"
-                  onClick={() => switchTab(id)}
-                  className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
-                    active
-                      ? "bg-violet-600 text-white shadow-lg shadow-violet-900/30"
-                      : "text-slate-400 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  <Icon size={19} />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search questions or answers..."
+              aria-label="Search frequently asked questions"
+              className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            />
+
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            )}
 
           </div>
 
+          <p className="mt-3 text-center text-xs text-slate-500">
+            Search for accounts, CV uploads, applications, jobs and more.
+          </p>
+
         </div>
 
-        {/* FAQ CONTENT */}
-        <section
-          id="faq-panel"
-          role="tabpanel"
-          aria-labelledby={`tab-${tab}`}
-          className="mt-7 space-y-3 sm:mt-9 sm:space-y-4"
-        >
+        {/* Category tabs */}
+        <div className="mx-auto mb-8 grid max-w-2xl grid-cols-2 gap-3">
 
-          {FAQS[tab].map((item, i) => (
-            <AccordionItem
-              key={`${tab}-${i}`}
-              q={item.q}
-              a={item.a}
-              open={openIndex === i}
-              onToggle={() =>
-                setOpenIndex(openIndex === i ? -1 : i)
-              }
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const active = tab === id;
+
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => switchTab(id)}
+                aria-pressed={active}
+                className={`group flex items-center justify-center gap-2 rounded-xl border px-3 py-4 text-sm font-semibold transition-all duration-300 sm:gap-3 ${
+                  active
+                    ? "border-violet-500/50 bg-violet-600 text-white shadow-lg shadow-violet-900/20"
+                    : "border-white/10 bg-[#171624] text-slate-400 hover:border-violet-500/40 hover:text-white"
+                }`}
+              >
+                <Icon size={19} />
+                <span>{label}</span>
+
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs ${
+                    active
+                      ? "bg-white/20 text-white"
+                      : "bg-white/5 text-slate-400"
+                  }`}
+                >
+                  {FAQS[id].length}
+                </span>
+              </button>
+            );
+          })}
+
+        </div>
+
+        {/* FAQ heading and controls */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+
+          <div>
+            <h2 className="text-lg font-bold text-white">
+              {tab === "students"
+                ? "Student Help Center"
+                : "Employer Help Center"}
+            </h2>
+
+            <p className="mt-1 text-xs text-slate-500">
+              {filteredFaqs.length} questions available
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={expandAll}
+            disabled={filteredFaqs.length === 0}
+            className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-violet-300 transition hover:border-violet-500/40 hover:bg-violet-500/10 disabled:opacity-40"
+          >
+            {allExpanded ? "Collapse all" : "Expand all"}
+            <ChevronDown
+              size={15}
+              className={`transition-transform ${
+                allExpanded ? "rotate-180" : ""
+              }`}
             />
-          ))}
+          </button>
+
+        </div>
+
+        {/* Accordion list */}
+        <section className="space-y-3" aria-label="Frequently asked questions">
+
+          {filteredFaqs.length > 0 ? (
+            filteredFaqs.map((item) => {
+              const isOpen = openItems.includes(item.originalIndex);
+
+              return (
+                <article
+                  key={`${tab}-${item.originalIndex}`}
+                  className={`group overflow-hidden rounded-2xl border transition-all duration-300 ${
+                    isOpen
+                      ? "border-violet-500/40 bg-[#191725] shadow-lg shadow-violet-950/10"
+                      : "border-white/[0.08] bg-[#151420] hover:border-white/20"
+                  }`}
+                >
+
+                  <button
+                    type="button"
+                    onClick={() => toggleItem(item.originalIndex)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left sm:px-6"
+                  >
+
+                    <div className="flex items-center gap-4">
+
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                          isOpen
+                            ? "bg-violet-500/20 text-violet-300"
+                            : "bg-white/[0.04] text-slate-500 group-hover:text-violet-300"
+                        }`}
+                      >
+                        <CircleHelp size={18} />
+                      </div>
+
+                      <span className="text-sm font-semibold leading-6 text-slate-100 sm:text-base">
+                        {item.q}
+                      </span>
+
+                    </div>
+
+                    <div
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
+                        isOpen
+                          ? "rotate-180 bg-violet-500/20 text-violet-300"
+                          : "bg-white/5 text-slate-400"
+                      }`}
+                    >
+                      <ChevronDown size={17} />
+                    </div>
+
+                  </button>
+
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+                      isOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="ml-[60px] mr-5 border-t border-white/[0.07] pb-5 pt-4 sm:ml-[68px] sm:mr-6">
+                        <p className="text-sm leading-7 text-slate-400">
+                          {item.a}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                </article>
+              );
+            })
+          ) : (
+
+            /* Empty search state */
+            <div className="rounded-2xl border border-white/10 bg-[#171624] px-6 py-14 text-center">
+
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-400">
+                <Search size={25} />
+              </div>
+
+              <h3 className="text-lg font-semibold">
+                No questions found
+              </h3>
+
+              <p className="mt-2 text-sm text-slate-400">
+                We couldn't find anything matching "{search}".
+                Try another keyword.
+              </p>
+
+              <button
+                onClick={() => setSearch("")}
+                className="mt-5 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold transition hover:bg-violet-500"
+              >
+                Clear search
+              </button>
+
+            </div>
+
+          )}
 
         </section>
 
-        {/* SUPPORT CTA */}
-        <aside className="relative mt-12 overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-[#21183b] via-[#191529] to-[#161522] px-5 py-8 text-center sm:mt-16 sm:px-10 sm:py-10">
+        {/* Support section */}
+        <section className="relative mt-12 overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-[#251644] via-[#191527] to-[#151420] p-7 text-center sm:p-10">
 
-          {/* Decorative background */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-violet-500/10 blur-3xl"
-          />
+          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet-500/10 blur-3xl" />
 
           <div className="relative">
 
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/15 text-violet-300">
-              <LifeBuoy size={28} />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 text-violet-300">
+              <LifeBuoy size={27} />
             </div>
 
-            <h2 className="mt-5 text-xl font-bold sm:text-2xl">
+            <h2 className="mt-5 text-2xl font-bold">
               Still have questions?
             </h2>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-300 sm:text-base">
-              Can't find what you need? Our team is happy
-              to help students and employers.
+            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-400">
+              Can't find what you're looking for?
+              Our support team is here to help students
+              and employers with their questions.
             </p>
 
             <a
               href="mailto:support@talentbridge.lk"
-              className="mt-6 inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-violet-500 hover:shadow-lg hover:shadow-violet-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#191529] sm:w-auto"
+              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/30 transition-all hover:-translate-y-1 hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
             >
               <Mail size={17} />
-              Contact support
+              Contact Support
+              <ArrowUpRight size={16} />
             </a>
 
+            <p className="mt-5 text-xs text-slate-500">
+              TalentBridgeLK · Connecting Talent with Opportunities
+            </p>
+
           </div>
+        </section>
 
-        </aside>
-
-        {/* FOOTER */}
-        <footer className="mt-8 pb-2 text-center">
-          <p className="text-xs text-slate-500 sm:text-sm">
-            © {new Date().getFullYear()} TalentBridgeLK.
-            All rights reserved.
+        {/* Footer */}
+        <footer className="mt-10 border-t border-white/[0.06] pt-6 text-center">
+          <p className="text-xs text-slate-500">
+            © {new Date().getFullYear()} TalentBridgeLK. All rights reserved.
           </p>
         </footer>
 
