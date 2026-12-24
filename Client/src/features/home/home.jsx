@@ -228,16 +228,6 @@ export default function Home() {
               Discover how TalentBridge LK helps students and graduates take the
               next step in their career journey.
             </p>
-
-            <div className="mt-6 flex items-center gap-3 rounded-full border border-gray-800 bg-gray-900/80 px-5 py-3">
-              <span className="text-xl font-bold text-white">4.9</span>
-              <div className="text-left">
-                <div className="text-sm tracking-widest text-amber-400">
-                  ★★★★★
-                </div>
-                <p className="text-xs text-gray-500">Sample community rating</p>
-              </div>
-            </div>
           </div>
 
           {/* Testimonial Row 1 */}
