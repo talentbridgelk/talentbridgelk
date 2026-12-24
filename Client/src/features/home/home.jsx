@@ -345,6 +345,82 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Share Feedback */}
+      <section id="feedback-form" className="bg-gray-950 px-4 py-12 sm:px-6">
+        <div className="mx-auto max-w-7xl rounded-2xl border border-gray-800 bg-gradient-to-r from-violet-950/40 to-gray-900 p-6 sm:p-10">
+          <div className="grid items-center gap-8 md:grid-cols-2">
+            {/* Left Content */}
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-widest text-violet-400">
+                Your Voice Matters
+              </span>
+              <h2 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
+                Share Your Experience
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-6 text-gray-400">
+                Have you used TalentBridge LK? Share your experience and help
+                other students take their next career step.
+              </p>
+            </div>
+
+            {/* Right Form */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                toast.success("Thank you for your feedback!");
+                setFeedback("");
+                setRating(0);
+              }}
+              className="space-y-4"
+            >
+              <input
+                type="text"
+                placeholder="Your name"
+                required
+                className="w-full rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+              />
+
+              <div>
+                <p className="mb-2 text-sm text-gray-400">
+                  Rate your experience
+                </p>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      className={`text-2xl transition hover:scale-110 ${
+                        star <= rating ? "text-amber-400" : "text-gray-600"
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <textarea
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="Write your experience..."
+                required
+                rows={3}
+                className="w-full resize-none rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+              />
+
+              <button
+                type="submit"
+                disabled={!rating}
+                className="rounded-lg bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+              >
+                Submit Feedback →
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
       {/* Call to action */}
       <section className="px-4 pt-6 pb-16 sm:px-6 sm:pb-20">
         <div className="mx-auto max-w-2xl rounded-2xl bg-gradient-to-r from-violet-700 to-violet-500 px-6 py-10 sm:px-12 sm:py-12 text-center">
