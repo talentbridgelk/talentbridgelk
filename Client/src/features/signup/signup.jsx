@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   LogIn,
   Mail,
   School,
+  Shield,
   User,
   UserPlus,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ import {
 const ACCOUNT_TYPES = [
   { id: 'student', label: 'Student', icon: GraduationCap },
   { id: 'employer', label: 'Employer', icon: Briefcase },
+  { id: 'admin', label: 'Admin', icon: Shield },
 ]
 
 const BENEFITS = {
@@ -33,7 +35,14 @@ const BENEFITS = {
     'Match students by required skills',
     'Shortlist or reject applicants',
   ],
+  admin: [
+    'Verify employer organizations',
+    'Moderate active job listings',
+    'Monitor users and export audit logs',
+  ],
 }
+
+const VALID_ACCOUNT_IDS = new Set(ACCOUNT_TYPES.map((item) => item.id))
 
 const STRENGTH_LABELS = ['Too weak', 'Weak', 'Fair', 'Good', 'Strong']
 const STRENGTH_COLORS = [
@@ -193,14 +202,25 @@ function Field({
 }
 
 export default function Signup() {
-  const [accountType, setAccountType] = useState('student')
+  const location = useLocation()
+  const requestedRole = location.state?.accountType
+  const initialRole = VALID_ACCOUNT_IDS.has(requestedRole)
+    ? requestedRole
+    : 'student'
+
+  const [accountType, setAccountType] = useState(initialRole)
   const [form, setForm] = useState(INITIAL_FORM)
   const [agreed, setAgreed] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
 
   const isEmployer = accountType === 'employer'
-  const roleLabel = isEmployer ? 'Employer' : 'Student'
+  const isAdminRole = accountType === 'admin'
+  const roleLabel = isAdminRole
+    ? 'Admin'
+    : isEmployer
+      ? 'Employer'
+      : 'Student'
   const score = useMemo(() => getPasswordScore(form.password), [form.password])
 
   function updateField(name) {
@@ -225,6 +245,8 @@ export default function Signup() {
 
     if (isEmployer && !form.organization.trim()) {
       next.organization = 'Please enter your company name.'
+    } else if (isAdminRole && !form.organization.trim()) {
+      next.organization = 'Please enter your department or team.'
     }
 
     if (!email) {
@@ -262,7 +284,9 @@ export default function Signup() {
 
     setErrors({})
     toast.success(
-      `${roleLabel} account validated for ${form.email.trim()} (demo mode — connect backend API to register).`,
+      isAdminRole
+        ? `Admin account request validated for ${form.email.trim()} (demo mode — requires backend approval/API).`
+        : `${roleLabel} account validated for ${form.email.trim()} (demo mode — connect backend API to register).`,
     )
     setForm(INITIAL_FORM)
     setAgreed(false)
@@ -285,9 +309,11 @@ export default function Signup() {
               Create your <span className="text-violet-400">account</span>
             </h1>
             <p className="mt-3 text-slate-300">
-              {isEmployer
-                ? 'Post internships and find top student talent.'
-                : 'Find internships and build your career roadmap.'}
+              {isAdminRole
+                ? 'Request an administrator account to verify employers and manage platform activity.'
+                : isEmployer
+                  ? 'Post internships and find top student talent.'
+                  : 'Find internships and build your career roadmap.'}
             </p>
           </div>
           <div className="hidden w-full max-w-sm justify-end md:flex lg:max-w-md">
@@ -299,7 +325,7 @@ export default function Signup() {
         <div
           role="group"
           aria-label="Account type"
-          className="mt-8 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#12101c] p-2"
+          className="mt-8 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-[#12101c] p-1.5 sm:gap-2 sm:p-2"
         >
           {ACCOUNT_TYPES.map(({ id, label, icon: Icon }) => {
             const isSelected = accountType === id
@@ -310,13 +336,13 @@ export default function Signup() {
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => handleAccountTypeChange(id)}
-                className={`flex items-center justify-center gap-2.5 rounded-xl px-4 py-3.5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none ${
+                className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-3 text-xs font-semibold whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none sm:gap-2.5 sm:px-4 sm:py-3.5 sm:text-sm ${
                   isSelected
                     ? 'bg-[#7c3aed] text-white shadow-lg shadow-[#7c3aed]/25'
                     : 'text-slate-300 hover:bg-white/5 hover:text-white'
                 }`}
               >
-                <Icon size={17} aria-hidden="true" />
+                <Icon size={16} className="shrink-0" aria-hidden="true" />
                 {label}
               </button>
             )
@@ -357,15 +383,25 @@ export default function Signup() {
 
                   <Field
                     id="signup-organization"
-                    label={isEmployer ? 'Company name' : 'University (optional)'}
-                    icon={isEmployer ? Building2 : School}
+                    label={
+                      isAdminRole
+                        ? 'Department / Team'
+                        : isEmployer
+                          ? 'Company name'
+                          : 'University (optional)'
+                    }
+                    icon={isAdminRole ? Shield : isEmployer ? Building2 : School}
                     name="organization"
                     type="text"
                     autoComplete="organization"
                     value={form.organization}
                     onChange={updateField('organization')}
                     placeholder={
-                      isEmployer ? 'Your company name' : 'University of Moratuwa'
+                      isAdminRole
+                        ? 'e.g. Platform Operations'
+                        : isEmployer
+                          ? 'Your company name'
+                          : 'University of Moratuwa'
                     }
                     error={errors.organization}
                   />
@@ -380,7 +416,11 @@ export default function Signup() {
                     value={form.email}
                     onChange={updateField('email')}
                     placeholder={
-                      isEmployer ? 'hr@company.lk' : 'you@university.ac.lk'
+                      isAdminRole
+                        ? 'admin@talentbridgelk.lk'
+                        : isEmployer
+                          ? 'hr@company.lk'
+                          : 'you@university.ac.lk'
                     }
                     error={errors.email}
                   />
@@ -581,6 +621,7 @@ export default function Signup() {
 
             <Link
               to="/login"
+              state={{ accountType }}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-500 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none"
             >
               Log in <ArrowRight size={16} aria-hidden="true" />
