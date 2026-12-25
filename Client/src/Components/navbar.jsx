@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { LogIn, LogOut, Shield } from "lucide-react";
 import { useAuth } from "../features/auth/authState.js";
@@ -14,6 +14,9 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { currentUser, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const isEmployerDashboard = location.pathname === "/employer";
 
   const navigationLinks = isAdmin
     ? [...baseNavigationLinks, { label: "Admin Console", path: "/admin" }]
@@ -44,6 +47,47 @@ export default function Navbar() {
           ? "bg-violet-500 text-white ring-2 ring-violet-300/60"
           : "bg-violet-600 text-white hover:bg-violet-500"
       }`;
+  }
+
+  // Employer Dashboard Navbar
+  if (isEmployerDashboard) {
+    return (
+      <header className="border-b border-white/10 bg-[#0b0b10]">
+        <nav className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between px-6 lg:px-8">
+          <NavLink to="/" className="flex items-center gap-2">
+            <span className="grid size-9 place-items-center bg-violet-600 text-sm font-bold text-white">
+              TB
+            </span>
+
+            <span className="text-base font-bold text-white">
+              TalentBridge<span className="text-violet-400">LK</span>
+            </span>
+          </NavLink>
+
+          <div className="hidden items-center gap-2 md:flex">
+            <NavLink to="/" end className={getLinkClass}>
+              Home
+            </NavLink>
+            <NavLink to="/jobs" className={getLinkClass}>
+              Jobs & Interns
+            </NavLink>
+            <NavLink
+              to="/employer"
+              className="rounded-lg bg-violet-500/15 px-4 py-2.5 text-sm font-semibold text-violet-300"
+            >
+              Employer Portal
+            </NavLink>
+          </div>
+
+          <div className="flex items-center gap-2 border border-white/10 bg-[#171722] px-3 py-2">
+            <Shield size={15} className="text-emerald-400" />
+            <span className="text-sm font-semibold text-slate-200">
+              CloudNova Lanka
+            </span>
+          </div>
+        </nav>
+      </header>
+    );
   }
 
   return (

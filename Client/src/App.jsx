@@ -21,6 +21,7 @@ import Admin from "./features/admin/admin.jsx";
 import AuthProvider from "./features/auth/AuthProvider.jsx";
 import { useAuth } from "./features/auth/authState.js";
 import Footer from "./Components/footer.jsx";
+import EmployerDashboard from "./features/employer/employer.jsx";
 
 function JobsRoute() {
   const { search } = useLocation();
@@ -88,7 +89,10 @@ export default function App() {
               </RequireAdmin>
             }
           />
+          {/* Employer Dashboard Page */}
+          <Route path="/employer" element={<EmployerDashboard />} />
         </Routes>
+
         <Footer />
       </BrowserRouter>
     </AuthProvider>
