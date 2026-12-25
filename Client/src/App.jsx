@@ -19,6 +19,7 @@ import Login from "./features/login/login.jsx";
 import Signup from "./features/signup/signup.jsx";
 import Register from "./features/auth/register.jsx";
 import Admin from "./features/admin/admin.jsx";
+import AdminLogin from "./features/admin/adminLogin.jsx";
 import AuthProvider from "./features/auth/AuthProvider.jsx";
 import { useAuth } from "./features/auth/authState.js";
 import Footer from "./Components/footer.jsx";
@@ -31,15 +32,48 @@ function JobsRoute() {
 }
 
 function RequireAdmin({ children }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, authLoading } = useAuth();
   const location = useLocation();
+
+  if (authLoading) {
+    return (
+      <main className="grid min-h-[60vh] place-items-center bg-[#0b0913] text-sm text-slate-400">
+        Verifying session...
+      </main>
+    );
+  }
 
   if (!isAdmin) {
     return (
       <Navigate
+        to="/admin/login"
+        replace
+        state={{ from: location.pathname }}
+      />
+    );
+  }
+
+  return children;
+}
+
+function RequireEmployer({ children }) {
+  const { isEmployer, authLoading } = useAuth();
+  const location = useLocation();
+
+  if (authLoading) {
+    return (
+      <main className="grid min-h-[60vh] place-items-center bg-[#0b0913] text-sm text-slate-400">
+        Verifying session...
+      </main>
+    );
+  }
+
+  if (!isEmployer) {
+    return (
+      <Navigate
         to="/login"
         replace
-        state={{ accountType: "admin", from: location.pathname }}
+        state={{ accountType: "employer", from: location.pathname }}
       />
     );
   }
@@ -73,16 +107,15 @@ export default function App() {
           {/* About page */}
           <Route path="/about_us" element={<AboutUs />} />
 
-          {/* Login Page */}
+          {/* Public Login & Signup (Student / Undergraduate & Employer only) */}
           <Route path="/login" element={<Login />} />
-
-          {/* Signup Page */}
           <Route path="/signup" element={<Signup />} />
-
-          {/* Register Page */}
           <Route path="/register" element={<Register />} />
 
-          {/* Admin Console (visible & accessible only when signed in as Admin) */}
+          {/* Hidden Admin Login (URL-only, not linked anywhere in the UI) */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Admin Console (accessible only after signing in as Admin via /admin/login) */}
           <Route
             path="/admin"
             element={
@@ -91,8 +124,16 @@ export default function App() {
               </RequireAdmin>
             }
           />
-          {/* Employer Dashboard Page */}
-          <Route path="/employer" element={<EmployerDashboard />} />
+
+          {/* Employer Dashboard (accessible only when signed in as Employer) */}
+          <Route
+            path="/employer"
+            element={
+              <RequireEmployer>
+                <EmployerDashboard />
+              </RequireEmployer>
+            }
+          />
         </Routes>
 
         <Footer />

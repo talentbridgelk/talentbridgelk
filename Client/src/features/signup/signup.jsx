@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../auth/authState.js'
 import {
@@ -14,15 +14,13 @@ import {
   LogIn,
   Mail,
   School,
-  Shield,
   User,
   UserPlus,
 } from 'lucide-react'
 
 const ACCOUNT_TYPES = [
-  { id: 'student', label: 'Student', icon: GraduationCap },
+  { id: 'student', label: 'Student / Undergraduate', icon: GraduationCap },
   { id: 'employer', label: 'Employer', icon: Briefcase },
-  { id: 'admin', label: 'Admin', icon: Shield },
 ]
 
 const BENEFITS = {
@@ -35,11 +33,6 @@ const BENEFITS = {
     'Post vacancies in minutes',
     'Match students by required skills',
     'Shortlist or reject applicants',
-  ],
-  admin: [
-    'Verify employer organizations',
-    'Moderate active job listings',
-    'Monitor users and export audit logs',
   ],
 }
 
@@ -203,8 +196,9 @@ function Field({
 }
 
 export default function Signup() {
-  const { signInWithGoogle } = useAuth()
+  const { signUpWithEmail, signInWithGoogle } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const requestedRole = location.state?.accountType
   const initialRole = VALID_ACCOUNT_IDS.has(requestedRole)
     ? requestedRole
@@ -214,15 +208,11 @@ export default function Signup() {
   const [form, setForm] = useState(INITIAL_FORM)
   const [agreed, setAgreed] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
 
   const isEmployer = accountType === 'employer'
-  const isAdminRole = accountType === 'admin'
-  const roleLabel = isAdminRole
-    ? 'Admin'
-    : isEmployer
-      ? 'Employer'
-      : 'Student'
+  const roleLabel = isEmployer ? 'Employer' : 'Student / Undergraduate'
   const score = useMemo(() => getPasswordScore(form.password), [form.password])
 
   function updateField(name) {
@@ -247,8 +237,6 @@ export default function Signup() {
 
     if (isEmployer && !form.organization.trim()) {
       next.organization = 'Please enter your company name.'
-    } else if (isAdminRole && !form.organization.trim()) {
-      next.organization = 'Please enter your department or team.'
     }
 
     if (!email) {
@@ -274,7 +262,7 @@ export default function Signup() {
     return next
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const validationErrors = validateForm()
@@ -285,13 +273,35 @@ export default function Signup() {
     }
 
     setErrors({})
-    toast.success(
-      isAdminRole
-        ? `Admin account request validated for ${form.email.trim()} (demo mode — requires backend approval/API).`
-        : `${roleLabel} account validated for ${form.email.trim()} (demo mode — connect backend API to register).`,
-    )
+    setSubmitting(true)
+    const { needsEmailConfirmation, error } = await signUpWithEmail({
+      email: form.email.trim(),
+      password: form.password,
+      role: accountType,
+      fullName: form.fullName,
+      organization: form.organization,
+    })
+    setSubmitting(false)
+
+    if (error) {
+      toast.error(error.message || 'Could not create account.')
+      return
+    }
+
+    if (needsEmailConfirmation) {
+      toast.success(
+        `Account created! Please check ${form.email.trim()} to confirm your email before signing in.`,
+      )
+      setForm(INITIAL_FORM)
+      setAgreed(false)
+      navigate('/login', { state: { accountType } })
+      return
+    }
+
+    toast.success(`${roleLabel} account created successfully!`)
     setForm(INITIAL_FORM)
     setAgreed(false)
+    navigate(isEmployer ? '/employer' : '/')
   }
 
   async function handleGoogleSignup() {
@@ -311,11 +321,9 @@ export default function Signup() {
               Create your <span className="text-violet-400">account</span>
             </h1>
             <p className="mt-3 text-slate-300">
-              {isAdminRole
-                ? 'Request an administrator account to verify employers and manage platform activity.'
-                : isEmployer
-                  ? 'Post internships and find top student talent.'
-                  : 'Find internships and build your career roadmap.'}
+              {isEmployer
+                ? 'Post internships and find top student talent.'
+                : 'Find internships and build your career roadmap.'}
             </p>
           </div>
           <div className="hidden w-full max-w-sm justify-end md:flex lg:max-w-md">
@@ -327,7 +335,7 @@ export default function Signup() {
         <div
           role="group"
           aria-label="Account type"
-          className="mt-8 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-[#12101c] p-1.5 sm:gap-2 sm:p-2"
+          className="mt-8 grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-[#12101c] p-1.5 sm:gap-2 sm:p-2"
         >
           {ACCOUNT_TYPES.map(({ id, label, icon: Icon }) => {
             const isSelected = accountType === id
@@ -386,24 +394,16 @@ export default function Signup() {
                   <Field
                     id="signup-organization"
                     label={
-                      isAdminRole
-                        ? 'Department / Team'
-                        : isEmployer
-                          ? 'Company name'
-                          : 'University (optional)'
+                      isEmployer ? 'Company name' : 'University (optional)'
                     }
-                    icon={isAdminRole ? Shield : isEmployer ? Building2 : School}
+                    icon={isEmployer ? Building2 : School}
                     name="organization"
                     type="text"
                     autoComplete="organization"
                     value={form.organization}
                     onChange={updateField('organization')}
                     placeholder={
-                      isAdminRole
-                        ? 'e.g. Platform Operations'
-                        : isEmployer
-                          ? 'Your company name'
-                          : 'University of Moratuwa'
+                      isEmployer ? 'Your company name' : 'University of Moratuwa'
                     }
                     error={errors.organization}
                   />
@@ -418,11 +418,7 @@ export default function Signup() {
                     value={form.email}
                     onChange={updateField('email')}
                     placeholder={
-                      isAdminRole
-                        ? 'admin@talentbridgelk.lk'
-                        : isEmployer
-                          ? 'hr@company.lk'
-                          : 'you@university.ac.lk'
+                      isEmployer ? 'hr@company.lk' : 'you@university.ac.lk'
                     }
                     error={errors.email}
                   />
