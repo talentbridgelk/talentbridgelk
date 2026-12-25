@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 export default function EmployerDashboard() {
+  const [activeTab, setActiveTab] = useState("Applicants");
   const [candidates, setCandidates] = useState([
     {
       name: "Kasun Perera",
@@ -89,98 +90,117 @@ export default function EmployerDashboard() {
             <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
           </div>
         </section>
+        {/* Dashboard Tabs */}
+        <div className="mb-6 flex items-center gap-6 border-b border-white/10">
+          {["Applicants", "My Listings", "Post New Job"].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={`border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
+                activeTab === tab
+                  ? "border-violet-500 text-violet-400"
+                  : "border-transparent text-gray-400 hover:text-white"
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
         {/* Applicants Table */}
-        <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
-          <div className="border-b border-white/10 p-5">
-            <h2 className="text-lg font-semibold text-white">Applicants</h2>
-            <p className="mt-1 text-sm text-gray-400">
-              Review candidates and manage their application decisions.
-            </p>
-          </div>
+        {activeTab === "Applicants" && (
+          <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
+            <div className="border-b border-white/10 p-5">
+              <h2 className="text-lg font-semibold text-white">Applicants</h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Review candidates and manage their application decisions.
+              </p>
+            </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
-                <tr>
-                  <th className="px-5 py-4">Candidate</th>
-                  <th className="px-5 py-4">University</th>
-                  <th className="px-5 py-4">Skill Match</th>
-                  <th className="px-5 py-4">CV</th>
-                  <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4">Decision</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-white/5">
-                {candidates.map((candidate) => (
-                  <tr key={candidate.name} className="hover:bg-white/[0.02]">
-                    <td className="px-5 py-4 font-medium text-white">
-                      {candidate.name}
-                    </td>
-
-                    <td className="px-5 py-4 text-gray-400">
-                      {candidate.university}
-                    </td>
-
-                    <td className="px-5 py-4 font-semibold text-violet-400">
-                      {candidate.match}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        className="text-violet-400 hover:text-violet-300"
-                      >
-                        View CV
-                      </button>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${
-                          candidate.status === "Accepted" ||
-                          candidate.status === "Shortlisted"
-                            ? "bg-emerald-500/10 text-emerald-400"
-                            : candidate.status === "Rejected"
-                              ? "bg-red-500/10 text-red-400"
-                              : candidate.status === "Reviewed"
-                                ? "bg-blue-500/10 text-blue-400"
-                                : "bg-amber-500/10 text-amber-400"
-                        }`}
-                      >
-                        {candidate.status}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateCandidateStatus(candidate.name, "Accepted")
-                          }
-                          className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
-                        >
-                          Accept
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateCandidateStatus(candidate.name, "Rejected")
-                          }
-                          className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left text-sm">
+                <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
+                  <tr>
+                    <th className="px-5 py-4">Candidate</th>
+                    <th className="px-5 py-4">University</th>
+                    <th className="px-5 py-4">Skill Match</th>
+                    <th className="px-5 py-4">CV</th>
+                    <th className="px-5 py-4">Status</th>
+                    <th className="px-5 py-4">Decision</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+
+                <tbody className="divide-y divide-white/5">
+                  {candidates.map((candidate) => (
+                    <tr key={candidate.name} className="hover:bg-white/[0.02]">
+                      <td className="px-5 py-4 font-medium text-white">
+                        {candidate.name}
+                      </td>
+
+                      <td className="px-5 py-4 text-gray-400">
+                        {candidate.university}
+                      </td>
+
+                      <td className="px-5 py-4 font-semibold text-violet-400">
+                        {candidate.match}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <button
+                          type="button"
+                          className="text-violet-400 hover:text-violet-300"
+                        >
+                          View CV
+                        </button>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            candidate.status === "Accepted" ||
+                            candidate.status === "Shortlisted"
+                              ? "bg-emerald-500/10 text-emerald-400"
+                              : candidate.status === "Rejected"
+                                ? "bg-red-500/10 text-red-400"
+                                : candidate.status === "Reviewed"
+                                  ? "bg-blue-500/10 text-blue-400"
+                                  : "bg-amber-500/10 text-amber-400"
+                          }`}
+                        >
+                          {candidate.status}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateCandidateStatus(candidate.name, "Accepted")
+                            }
+                            className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
+                          >
+                            Accept
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateCandidateStatus(candidate.name, "Rejected")
+                            }
+                            className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
