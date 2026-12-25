@@ -1,0 +1,43 @@
+import mongoose from 'mongoose'
+
+const normalizeSkills = (skills = []) =>
+  [...new Set(skills.map((s) => String(s).trim()).filter(Boolean))]
+
+const profileSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    role: {
+      type: String,
+      enum: ['student', 'employer', 'admin'],
+      default: 'student',
+    },
+    email: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+    name: { type: String, trim: true, default: '' },
+    companyName: { type: String, trim: true, default: '' },
+    degree: { type: String, trim: true, default: '' },
+    university: { type: String, trim: true, default: '' },
+    skills: {
+      type: [String],
+      default: [],
+      set: normalizeSkills,
+    },
+    // Private storage path (e.g. "<userId>/<filename>.pdf") — never a public URL
+    cvPath: { type: String, trim: true, default: '' },
+    isVerified: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
+    savedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Job' }],
+  },
+  { timestamps: true }
+)
+
+export default mongoose.model('Profile', profileSchema)
