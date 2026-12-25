@@ -1,19 +1,13 @@
-
 import {
   BrowserRouter,
   Routes,
   Route,
+  Navigate,
   useLocation,
-} from 'react-router-dom'
+} from "react-router-dom";
 
-import { Toaster } from 'react-hot-toast'
+import { Toaster } from "react-hot-toast";
 
-<<<<<<< Updated upstream
-import Navbar from './Components/navbar.jsx'
-import Home from './features/home/home.jsx'
-import Jobs from './features/jobs/jobs.jsx'
-import FAQ from './features/faq/faq.jsx'
-=======
 import Navbar from "./Components/navbar.jsx";
 import Home from "./features/home/home.jsx";
 import Jobs from "./features/jobs/jobs.jsx";
@@ -29,42 +23,80 @@ import AuthProvider from "./features/auth/AuthProvider.jsx";
 import { useAuth } from "./features/auth/authState.js";
 import Footer from "./Components/footer.jsx";
 import EmployerDashboard from "./features/employer/employer.jsx";
->>>>>>> Stashed changes
 
 function JobsRoute() {
-  const { search } = useLocation()
+  const { search } = useLocation();
 
-  return <Jobs key={search} />
+  return <Jobs key={search} />;
+}
+
+function RequireAdmin({ children }) {
+  const { isAdmin } = useAuth();
+  const location = useLocation();
+
+  if (!isAdmin) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ accountType: "admin", from: location.pathname }}
+      />
+    );
+  }
+
+  return children;
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Toaster position="top-right" />
 
-      <Toaster position="top-right" />
+        {/* Shared navigation */}
+        <Navbar />
 
-      {/* Shared navigation */}
-      <Navbar />
+        <Routes>
+          {/* Homepage */}
+          <Route path="/" element={<Home />} />
 
-<<<<<<< Updated upstream
-      <Routes>
-=======
           {/* Jobs and Internships Page */}
           <Route path="/jobs" element={<JobsRoute />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
->>>>>>> Stashed changes
 
-        {/* Homepage */}
-        <Route path="/" element={<Home />} />
+          {/* Career Roadmap Page */}
+          <Route path="/roadmap" element={<Roadmap />} />
 
-        {/* Jobs and Internships Page */}
-        <Route path="/jobs" element={<JobsRoute />} />
+          {/* FAQ Page */}
+          <Route path="/faq" element={<FAQ />} />
 
-        {/* FAQ Page */}
-        <Route path="/faq" element={<FAQ />} />
+          {/* About page */}
+          <Route path="/about_us" element={<AboutUs />} />
 
-      </Routes>
+          {/* Login Page */}
+          <Route path="/login" element={<Login />} />
 
-    </BrowserRouter>
-  )
+          {/* Signup Page */}
+          <Route path="/signup" element={<Signup />} />
+
+          {/* Register Page */}
+          <Route path="/register" element={<Register />} />
+
+          {/* Admin Console (visible & accessible only when signed in as Admin) */}
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <Admin />
+              </RequireAdmin>
+            }
+          />
+          {/* Employer Dashboard Page */}
+          <Route path="/employer" element={<EmployerDashboard />} />
+        </Routes>
+
+        <Footer />
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }
