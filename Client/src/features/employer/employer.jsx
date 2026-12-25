@@ -25,6 +25,38 @@ export default function EmployerDashboard() {
           </button>
         </section>
       </main>
+      {/* Dashboard Statistics */}
+      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+          <p className="text-sm font-medium text-gray-400">Active Vacancies</p>
+          <h2 className="mt-3 text-3xl font-bold text-white">08</h2>
+          <p className="mt-2 text-xs text-emerald-400">Currently published</p>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+          <p className="text-sm font-medium text-gray-400">
+            Total Applications
+          </p>
+          <h2 className="mt-3 text-3xl font-bold text-white">124</h2>
+          <p className="mt-2 text-xs text-gray-400">Applications received</p>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+          <p className="text-sm font-medium text-gray-400">
+            Shortlisted Candidates
+          </p>
+          <h2 className="mt-3 text-3xl font-bold text-white">32</h2>
+          <p className="mt-2 text-xs text-violet-400">
+            Selected for consideration
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+          <p className="text-sm font-medium text-gray-400">Pending Reviews</p>
+          <h2 className="mt-3 text-3xl font-bold text-white">18</h2>
+          <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
+        </div>
+      </section>
     </div>
   );
 }
