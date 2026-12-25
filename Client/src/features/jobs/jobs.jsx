@@ -6,7 +6,6 @@ import searchIcon from './assets/search.svg'
 import { apiFetch } from '../../api.js'
 import { getSkillMatchPercent } from './data/skillMatch.js'
 import { readUserSkills } from '../auth/userSkills.js'
-import { useAuth } from '../auth/authState.js'
 import {
   filterJobs,
   getOptions,
@@ -25,10 +24,18 @@ const filterLabels = {
 }
 
 export default function Jobs() {
-  const { currentUser } = useAuth()
+  const userEmail = useMemo(() => {
+    try {
+      return JSON.parse(
+        window.sessionStorage.getItem('talentbridgelk_demo_session'),
+      )?.email ?? ''
+    } catch {
+      return ''
+    }
+  }, [])
   const userSkills = useMemo(
-    () => readUserSkills(currentUser?.email),
-    [currentUser?.email],
+    () => readUserSkills(userEmail),
+    [userEmail],
   )
   // Initialize filters using the URL search parameter
   const [filters, setFilters] = useState(() => {
