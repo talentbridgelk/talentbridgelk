@@ -1,8 +1,39 @@
+import { useState } from "react";
+
 export default function EmployerDashboard() {
+  const [candidates, setCandidates] = useState([
+    {
+      name: "Kasun Perera",
+      university: "University of Colombo",
+      match: "92%",
+      status: "Shortlisted",
+    },
+    {
+      name: "Nethmi Fernando",
+      university: "University of Moratuwa",
+      match: "85%",
+      status: "Pending",
+    },
+    {
+      name: "Tharindu Silva",
+      university: "University of Kelaniya",
+      match: "78%",
+      status: "Reviewed",
+    },
+  ]);
+
+  const updateCandidateStatus = (candidateName, newStatus) => {
+    setCandidates((previousCandidates) =>
+      previousCandidates.map((candidate) =>
+        candidate.name === candidateName
+          ? { ...candidate, status: newStatus }
+          : candidate,
+      ),
+    );
+  };
   return (
-    <div className="min-h-screen bg-[#0b0b14] text-white px-5">
+    <div className="min-h-screen bg-[#0b0b14] text-white ">
       <main className="mx-auto w-full max-w-[1440px] px-6 py-8 lg:px-8">
-        {/* Dashboard Header */}
         {/* Dashboard Header */}
         <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
@@ -24,141 +55,133 @@ export default function EmployerDashboard() {
             Post Opportunity
           </button>
         </section>
-      </main>
-      {/* Dashboard Statistics */}
-      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
-          <p className="text-sm font-medium text-gray-400">Active Vacancies</p>
-          <h2 className="mt-3 text-3xl font-bold text-white">08</h2>
-          <p className="mt-2 text-xs text-emerald-400">Currently published</p>
-        </div>
+        {/* Dashboard Statistics */}
+        <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+            <p className="text-sm font-medium text-gray-400">
+              Active Vacancies
+            </p>
+            <h2 className="mt-3 text-3xl font-bold text-white">08</h2>
+            <p className="mt-2 text-xs text-emerald-400">Currently published</p>
+          </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
-          <p className="text-sm font-medium text-gray-400">
-            Total Applications
-          </p>
-          <h2 className="mt-3 text-3xl font-bold text-white">124</h2>
-          <p className="mt-2 text-xs text-gray-400">Applications received</p>
-        </div>
+          <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+            <p className="text-sm font-medium text-gray-400">
+              Total Applications
+            </p>
+            <h2 className="mt-3 text-3xl font-bold text-white">124</h2>
+            <p className="mt-2 text-xs text-gray-400">Applications received</p>
+          </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
-          <p className="text-sm font-medium text-gray-400">
-            Shortlisted Candidates
-          </p>
-          <h2 className="mt-3 text-3xl font-bold text-white">32</h2>
-          <p className="mt-2 text-xs text-violet-400">
-            Selected for consideration
-          </p>
-        </div>
+          <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+            <p className="text-sm font-medium text-gray-400">
+              Shortlisted Candidates
+            </p>
+            <h2 className="mt-3 text-3xl font-bold text-white">32</h2>
+            <p className="mt-2 text-xs text-violet-400">
+              Selected for consideration
+            </p>
+          </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
-          <p className="text-sm font-medium text-gray-400">Pending Reviews</p>
-          <h2 className="mt-3 text-3xl font-bold text-white">18</h2>
-          <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
-        </div>
-      </section>
-      {/* Applicants Table */}
-      <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
-        <div className="border-b border-white/10 p-5">
-          <h2 className="text-lg font-semibold text-white">Applicants</h2>
-          <p className="mt-1 text-sm text-gray-400">
-            Review candidates and manage their application decisions.
-          </p>
-        </div>
+          <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
+            <p className="text-sm font-medium text-gray-400">Pending Reviews</p>
+            <h2 className="mt-3 text-3xl font-bold text-white">18</h2>
+            <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
+          </div>
+        </section>
+        {/* Applicants Table */}
+        <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
+          <div className="border-b border-white/10 p-5">
+            <h2 className="text-lg font-semibold text-white">Applicants</h2>
+            <p className="mt-1 text-sm text-gray-400">
+              Review candidates and manage their application decisions.
+            </p>
+          </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
-              <tr>
-                <th className="px-5 py-4">Candidate</th>
-                <th className="px-5 py-4">University</th>
-                <th className="px-5 py-4">Skill Match</th>
-                <th className="px-5 py-4">CV</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Decision</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-white/5">
-              {[
-                {
-                  name: "Kasun Perera",
-                  university: "University of Colombo",
-                  match: "92%",
-                  status: "Shortlisted",
-                },
-                {
-                  name: "Nethmi Fernando",
-                  university: "University of Moratuwa",
-                  match: "85%",
-                  status: "Pending",
-                },
-                {
-                  name: "Tharindu Silva",
-                  university: "University of Kelaniya",
-                  match: "78%",
-                  status: "Reviewed",
-                },
-              ].map((candidate) => (
-                <tr key={candidate.name} className="hover:bg-white/[0.02]">
-                  <td className="px-5 py-4 font-medium text-white">
-                    {candidate.name}
-                  </td>
-
-                  <td className="px-5 py-4 text-gray-400">
-                    {candidate.university}
-                  </td>
-
-                  <td className="px-5 py-4 font-semibold text-violet-400">
-                    {candidate.match}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      className="text-violet-400 hover:text-violet-300"
-                    >
-                      View CV
-                    </button>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${
-                        candidate.status === "Shortlisted"
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : candidate.status === "Reviewed"
-                            ? "bg-blue-500/10 text-blue-400"
-                            : "bg-amber-500/10 text-amber-400"
-                      }`}
-                    >
-                      {candidate.status}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
-                      >
-                        Accept
-                      </button>
-
-                      <button
-                        type="button"
-                        className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
+                <tr>
+                  <th className="px-5 py-4">Candidate</th>
+                  <th className="px-5 py-4">University</th>
+                  <th className="px-5 py-4">Skill Match</th>
+                  <th className="px-5 py-4">CV</th>
+                  <th className="px-5 py-4">Status</th>
+                  <th className="px-5 py-4">Decision</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+
+              <tbody className="divide-y divide-white/5">
+                {candidates.map((candidate) => (
+                  <tr key={candidate.name} className="hover:bg-white/[0.02]">
+                    <td className="px-5 py-4 font-medium text-white">
+                      {candidate.name}
+                    </td>
+
+                    <td className="px-5 py-4 text-gray-400">
+                      {candidate.university}
+                    </td>
+
+                    <td className="px-5 py-4 font-semibold text-violet-400">
+                      {candidate.match}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        className="text-violet-400 hover:text-violet-300"
+                      >
+                        View CV
+                      </button>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-medium ${
+                          candidate.status === "Accepted" ||
+                          candidate.status === "Shortlisted"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : candidate.status === "Rejected"
+                              ? "bg-red-500/10 text-red-400"
+                              : candidate.status === "Reviewed"
+                                ? "bg-blue-500/10 text-blue-400"
+                                : "bg-amber-500/10 text-amber-400"
+                        }`}
+                      >
+                        {candidate.status}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCandidateStatus(candidate.name, "Accepted")
+                          }
+                          className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
+                        >
+                          Accept
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCandidateStatus(candidate.name, "Rejected")
+                          }
+                          className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
