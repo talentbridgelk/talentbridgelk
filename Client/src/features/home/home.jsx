@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -10,6 +10,16 @@ import {
   Rocket,
   ArrowRight,
 } from "lucide-react";
+import { apiFetch } from "../../api.js";
+
+function getInitials(name = "") {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "TB";
+}
 
 const TRENDING = [
   "DevOps Engineer",
@@ -64,7 +74,68 @@ export default function Home() {
   const navigate = useNavigate();
 
   const [rating, setRating] = useState(0);
+  const [feedbackName, setFeedbackName] = useState("");
+  const [feedbackRole, setFeedbackRole] = useState("Student");
+  const [feedbackOrg, setFeedbackOrg] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [submittingFeedback, setSubmittingFeedback] = useState(false);
+
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setReviewsLoading(true);
+    setReviewsError("");
+    apiFetch("/feedback")
+      .then((data) => {
+        if (!active) return;
+        setReviews(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setReviewsError(err.message || "Unable to load feedback.");
+      })
+      .finally(() => {
+        if (active) setReviewsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    if (!rating) {
+      toast.error("Please select a star rating.");
+      return;
+    }
+    setSubmittingFeedback(true);
+    try {
+      const created = await apiFetch("/feedback", {
+        method: "POST",
+        body: {
+          name: feedbackName,
+          role: feedbackRole,
+          universityOrCompany: feedbackOrg,
+          rating,
+          message: feedback,
+        },
+      });
+      setReviews((prev) => [created, ...prev]);
+      toast.success("Thank you for your feedback!");
+      setFeedbackName("");
+      setFeedbackRole("Student");
+      setFeedbackOrg("");
+      setFeedback("");
+      setRating(0);
+    } catch (err) {
+      toast.error(err.message || "Failed to submit feedback.");
+    } finally {
+      setSubmittingFeedback(false);
+    }
+  };
 
   const goToJobs = (term) => {
     const q = term.trim();
@@ -236,82 +307,70 @@ export default function Home() {
             <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-gray-950 to-transparent sm:w-24" />
 
             <div className="overflow-hidden">
-              <div className="flex w-max animate-testimonial-scroll hover:[animation-play-state:paused] motion-reduce:animate-none">
-                {[1, 2].map((group) => (
-                  <div key={group} className="flex gap-5 pr-5">
-                    {[
-                      {
-                        name: "Nipun Perera",
-                        role: "Software Engineering Student",
-                        initials: "NP",
-                        rating: 5,
-                        text: "TalentBridge LK makes finding internship opportunities much easier. The platform is simple and student-friendly.",
-                      },
-                      {
-                        name: "Tharushi Silva",
-                        role: "IT Graduate",
-                        initials: "TS",
-                        rating: 5,
-                        text: "The career roadmap feature is really helpful. It gives me a clear idea of the skills I need to improve.",
-                      },
-                      {
-                        name: "Sahan Fernando",
-                        role: "Undergraduate",
-                        initials: "SF",
-                        rating: 5,
-                        text: "A clean and useful platform for discovering entry-level jobs and internships in Sri Lanka.",
-                      },
-                      {
-                        name: "Kavindu Jayasinghe",
-                        role: "Computer Science Student",
-                        initials: "KJ",
-                        rating: 4,
-                        text: "I like how job searching and career development resources are available in one place.",
-                      },
-                    ].map((review) => (
-                      <article
-                        key={review.name}
-                        className="group w-[300px] shrink-0 rounded-2xl border border-gray-800 bg-gradient-to-br from-gray-900 to-gray-950 p-6 transition duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-xl hover:shadow-violet-950/20 sm:w-[340px]"
-                      >
-                        {/* Rating */}
-                        <div className="flex items-center justify-between">
-                          <div className="text-sm tracking-widest text-amber-400">
-                            {"★".repeat(review.rating)}
-                            <span className="text-gray-700">
-                              {"★".repeat(5 - review.rating)}
+              {reviewsLoading ? (
+                <div className="rounded-2xl border border-gray-800 bg-gray-900/60 px-6 py-12 text-center text-sm text-gray-400">
+                  Loading community feedback...
+                </div>
+              ) : reviewsError ? (
+                <div className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-6 py-12 text-center text-sm text-rose-200">
+                  {reviewsError}
+                </div>
+              ) : reviews.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-gray-800 bg-gray-900/40 px-6 py-12 text-center text-sm text-gray-400">
+                  No feedback yet. Be the first to share your experience below!
+                </div>
+              ) : (
+                <div className="flex w-max animate-testimonial-scroll hover:[animation-play-state:paused] motion-reduce:animate-none">
+                  {[1, 2].map((group) => (
+                    <div key={group} className="flex gap-5 pr-5">
+                      {reviews.map((review) => (
+                        <article
+                          key={`${group}-${review._id || review.name}`}
+                          className="group w-[300px] shrink-0 rounded-2xl border border-gray-800 bg-gradient-to-br from-gray-900 to-gray-950 p-6 transition duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-xl hover:shadow-violet-950/20 sm:w-[340px]"
+                        >
+                          {/* Rating */}
+                          <div className="flex items-center justify-between">
+                            <div className="text-sm tracking-widest text-amber-400">
+                              {"★".repeat(review.rating)}
+                              <span className="text-gray-700">
+                                {"★".repeat(5 - review.rating)}
+                              </span>
+                            </div>
+
+                            <span className="text-3xl font-serif text-violet-500/30">
+                              "
                             </span>
                           </div>
 
-                          <span className="text-3xl font-serif text-violet-500/30">
-                            "
-                          </span>
-                        </div>
+                          {/* Review */}
+                          <p className="mt-4 min-h-[100px] text-sm leading-7 text-gray-300">
+                            {review.message}
+                          </p>
 
-                        {/* Review */}
-                        <p className="mt-4 min-h-[100px] text-sm leading-7 text-gray-300">
-                          {review.text}
-                        </p>
+                          {/* User */}
+                          <div className="mt-6 flex items-center gap-3 border-t border-gray-800 pt-5">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-violet-500/30 bg-violet-500/10 text-sm font-bold text-violet-400">
+                              {getInitials(review.name)}
+                            </div>
 
-                        {/* User */}
-                        <div className="mt-6 flex items-center gap-3 border-t border-gray-800 pt-5">
-                          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-violet-500/30 bg-violet-500/10 text-sm font-bold text-violet-400">
-                            {review.initials}
+                            <div>
+                              <h3 className="text-sm font-semibold text-white">
+                                {review.name}
+                              </h3>
+                              <p className="mt-1 text-xs text-gray-500">
+                                {review.role}
+                                {review.universityOrCompany
+                                  ? ` · ${review.universityOrCompany}`
+                                  : ""}
+                              </p>
+                            </div>
                           </div>
-
-                          <div>
-                            <h3 className="text-sm font-semibold text-white">
-                              {review.name}
-                            </h3>
-                            <p className="mt-1 text-xs text-gray-500">
-                              {review.role}
-                            </p>
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ))}
-              </div>
+                        </article>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -354,19 +413,33 @@ export default function Home() {
             </div>
 
             {/* Right Form */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                toast.success("Thank you for your feedback!");
-                setFeedback("");
-                setRating(0);
-              }}
-              className="space-y-4"
-            >
+            <form onSubmit={handleFeedbackSubmit} className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={feedbackName}
+                  onChange={(e) => setFeedbackName(e.target.value)}
+                  placeholder="Your name"
+                  required
+                  className="w-full rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                />
+                <select
+                  value={feedbackRole}
+                  onChange={(e) => setFeedbackRole(e.target.value)}
+                  aria-label="Your role"
+                  className="w-full rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                >
+                  <option value="Student">Student</option>
+                  <option value="Graduate">Graduate</option>
+                  <option value="Employer">Employer</option>
+                </select>
+              </div>
+
               <input
                 type="text"
-                placeholder="Your name"
-                required
+                value={feedbackOrg}
+                onChange={(e) => setFeedbackOrg(e.target.value)}
+                placeholder="University or company (optional)"
                 className="w-full rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
               />
 
@@ -401,10 +474,10 @@ export default function Home() {
 
               <button
                 type="submit"
-                disabled={!rating}
+                disabled={!rating || submittingFeedback}
                 className="rounded-lg bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
               >
-                Submit Feedback →
+                {submittingFeedback ? "Submitting..." : "Submit Feedback →"}
               </button>
             </form>
           </div>

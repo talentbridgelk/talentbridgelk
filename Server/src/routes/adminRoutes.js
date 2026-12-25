@@ -9,14 +9,15 @@ const router = Router()
 
 router.use(requireAuth, requireRole('admin'))
 
-// GET /api/admin/stats — High-level platform stats
+// GET /api/admin/stats — High-level platform stats from MongoDB
 router.get('/stats', async (_req, res, next) => {
   try {
-    const [totalUsers, students, employers, totalJobs, openJobs, totalApplications] =
+    const [totalUsers, students, employers, pendingVerifications, totalJobs, openJobs, totalApplications] =
       await Promise.all([
         Profile.countDocuments(),
         Profile.countDocuments({ role: 'student' }),
         Profile.countDocuments({ role: 'employer' }),
+        Profile.countDocuments({ role: 'employer', isVerified: false }),
         Job.countDocuments(),
         Job.countDocuments({ isOpen: true }),
         Application.countDocuments(),
@@ -26,6 +27,7 @@ router.get('/stats', async (_req, res, next) => {
       totalUsers,
       students,
       employers,
+      pendingVerifications,
       totalJobs,
       openJobs,
       totalApplications,
@@ -45,11 +47,21 @@ router.get('/users', async (_req, res, next) => {
   }
 })
 
-// GET /api/admin/jobs
+// GET /api/admin/jobs — Includes live applicant count per job
 router.get('/jobs', async (_req, res, next) => {
   try {
-    const jobs = await Job.find().sort({ createdAt: -1 }).lean()
-    return res.json(jobs)
+    const [jobs, appCounts] = await Promise.all([
+      Job.find().sort({ createdAt: -1 }).lean(),
+      Application.aggregate([{ $group: { _id: '$job', count: { $sum: 1 } } }]),
+    ])
+
+    const countMap = new Map(appCounts.map((c) => [String(c._id), c.count]))
+    const enriched = jobs.map((job) => ({
+      ...job,
+      applicantCount: countMap.get(String(job._id)) || 0,
+    }))
+
+    return res.json(enriched)
   } catch (err) {
     return next(err)
   }

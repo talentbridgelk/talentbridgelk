@@ -10,6 +10,8 @@ import applicationRoutes from './routes/applicationRoutes.js'
 import employerRoutes from './routes/employerRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
 import roadmapRoutes from './routes/roadmapRoutes.js'
+import feedbackRoutes from './routes/feedbackRoutes.js'
+import faqRoutes from './routes/faqRoutes.js'
 import { notFound, errorHandler } from './middleware/errorMiddleware.js'
 
 const app = express()
@@ -42,6 +44,8 @@ app.use('/api/applications', applicationRoutes)
 app.use('/api/employer', employerRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/roadmap', roadmapRoutes)
+app.use('/api/feedback', feedbackRoutes)
+app.use('/api/faqs', faqRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

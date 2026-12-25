@@ -24,6 +24,10 @@ const profileSchema = new mongoose.Schema(
     },
     name: { type: String, trim: true, default: '' },
     companyName: { type: String, trim: true, default: '' },
+    industry: { type: String, trim: true, default: '' },
+    location: { type: String, trim: true, default: '' },
+    registrationNo: { type: String, trim: true, default: '' },
+    website: { type: String, trim: true, default: '' },
     degree: { type: String, trim: true, default: '' },
     university: { type: String, trim: true, default: '' },
     skills: {
@@ -33,6 +37,7 @@ const profileSchema = new mongoose.Schema(
     },
     // Private storage path (e.g. "<userId>/<filename>.pdf") — never a public URL
     cvPath: { type: String, trim: true, default: '' },
+    cvUrl: { type: String, trim: true, default: '' },
     isVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     savedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Job' }],

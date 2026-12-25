@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Briefcase,
@@ -14,14 +14,26 @@ import {
   Users,
   X,
 } from "lucide-react";
-import {
-  CURRENT_ADMIN,
-  INITIAL_AUDIT_LOG,
-  INITIAL_EMPLOYERS,
-  INITIAL_JOBS,
-  INITIAL_USERS,
-  REASON_PRESETS,
-} from "./data/mockAdminData.js";
+import { apiFetch } from "../../api.js";
+
+const REASON_PRESETS = {
+  removeJob: [
+    "Duplicate listing",
+    "Misleading compensation or terms",
+    "Expired or filled position",
+    "Violates platform guidelines",
+  ],
+  rejectEmployer: [
+    "Unverified business registration",
+    "Incomplete company profile",
+    "Suspicious contact domain",
+  ],
+  suspendUser: [
+    "Repeated policy violations",
+    "Suspicious or automated activity",
+    "User requested account suspension",
+  ],
+};
 import {
   MAX_FILTER_LENGTH,
   buildAuditCsv,
@@ -87,10 +99,82 @@ export default function Admin() {
   const [jobStatusFilter, setJobStatusFilter] = useState("Active");
   const [employerStatusFilter, setEmployerStatusFilter] = useState("All");
 
-  const [jobs, setJobs] = useState(INITIAL_JOBS);
-  const [employers, setEmployers] = useState(INITIAL_EMPLOYERS);
-  const [users, setUsers] = useState(INITIAL_USERS);
-  const [auditLog, setAuditLog] = useState(INITIAL_AUDIT_LOG);
+  const [jobs, setJobs] = useState([]);
+  const [employers, setEmployers] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [auditLog, setAuditLog] = useState([]);
+
+  useEffect(() => {
+    const adminHeaders = {
+      "x-user-id": currentUser?.id || "usr-admin-1",
+      "x-user-role": "admin",
+      "x-user-email": currentUser?.email || "admin@talentbridgelk.lk",
+    };
+    let active = true;
+
+    Promise.all([
+      apiFetch("/admin/jobs", { headers: adminHeaders }),
+      apiFetch("/admin/users", { headers: adminHeaders }),
+    ])
+      .then(([jobsData, usersData]) => {
+        if (!active) return;
+
+        const mappedJobs = (Array.isArray(jobsData) ? jobsData : []).map((j) => ({
+          id: j._id || j.id,
+          title: j.title,
+          employer: j.company,
+          location: j.location || "Remote",
+          workMode: j.workMode || "Hybrid",
+          applicants: j.applicantCount ?? 0,
+          status: j.isOpen === false ? "Removed" : "Active",
+          postedDate: j.createdAt ? j.createdAt.slice(0, 10) : "",
+          moderationReason: "",
+        }));
+
+        const allProfiles = Array.isArray(usersData) ? usersData : [];
+        const mappedEmployers = allProfiles
+          .filter((u) => u.role === "employer")
+          .map((e) => ({
+            id: e.userId,
+            name: e.companyName || e.name || e.email,
+            email: e.email,
+            location: e.location || "",
+            industry: e.industry || "",
+            registrationNo: e.registrationNo || "",
+            website: e.website || "",
+            submittedDate: e.createdAt ? e.createdAt.slice(0, 10) : "",
+            status: e.isVerified ? "Verified" : "Pending",
+            decisionReason: "",
+          }));
+
+        const mappedUsers = allProfiles.map((u) => ({
+          id: u.userId,
+          name: u.name || u.companyName || u.email,
+          email: u.email,
+          role:
+            u.role === "admin"
+              ? "Admin"
+              : u.role === "employer"
+              ? "Employer"
+              : "Student",
+          status: u.isActive === false ? "Suspended" : "Active",
+          joinedDate: u.createdAt ? u.createdAt.slice(0, 10) : "",
+          moderationReason: "",
+        }));
+
+        setJobs(mappedJobs);
+        setEmployers(mappedEmployers);
+        setUsers(mappedUsers);
+      })
+      .catch((err) => {
+        if (!active) return;
+        toast.error(err.message || "Unable to load admin console data.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
 
   const [actionModal, setActionModal] = useState(null);
   const [reviewEmployer, setReviewEmployer] = useState(null);
@@ -167,7 +251,7 @@ export default function Admin() {
     const entry = {
       id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: new Date().toISOString(),
-      adminEmail: currentUser?.email || CURRENT_ADMIN.email,
+      adminEmail: currentUser?.email || "admin@talentbridgelk.lk",
       action,
       target,
       reason,

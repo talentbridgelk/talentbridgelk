@@ -9,11 +9,14 @@ const applicationSchema = new mongoose.Schema(
     },
     studentId: { type: String, required: true, trim: true },
     studentEmail: { type: String, required: true, trim: true, lowercase: true },
-    resumePath: { type: String, required: true, trim: true },
+    studentName: { type: String, trim: true, default: '' },
+    university: { type: String, trim: true, default: '' },
+    resumePath: { type: String, trim: true, default: '' },
+    resumeLink: { type: String, trim: true, default: '' },
     status: {
       type: String,
-      enum: ['pending', 'shortlisted', 'rejected'],
-      default: 'pending',
+      enum: ['Pending', 'Shortlisted', 'Rejected', 'pending', 'shortlisted', 'rejected'],
+      default: 'Pending',
     },
   },
   { timestamps: true }
