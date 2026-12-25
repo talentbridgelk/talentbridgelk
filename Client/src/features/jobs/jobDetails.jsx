@@ -181,14 +181,13 @@ export default function JobDetails() {
             >
               {isSaved ? 'Saved' : 'Save job'}
             </button>
-            <button
-              type="button"
-              onClick={() => toast('Sign in and attach a CV to apply for this role.', { icon: 'ℹ️' })}
+            <Link
+              to={`/jobs/${job.id}/apply`}
               className="inline-flex items-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white hover:bg-[#6d28d9]"
             >
               Apply with CV
               <ArrowUpRight size={17} aria-hidden="true" />
-            </button>
+            </Link>
           </div>
         </header>
 

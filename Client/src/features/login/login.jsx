@@ -174,6 +174,14 @@ export default function Login() {
   const initialRole = VALID_ACCOUNT_IDS.has(requestedRole)
     ? requestedRole
     : 'student'
+  const requestedDestination = location.state?.from
+  const returnTo =
+    typeof requestedDestination === 'string' &&
+    requestedDestination.startsWith('/') &&
+    !requestedDestination.startsWith('//') &&
+    requestedDestination !== '/login'
+      ? requestedDestination
+      : '/'
 
   const [accountType, setAccountType] = useState(initialRole)
   const [email, setEmail] = useState('')
@@ -241,7 +249,7 @@ export default function Login() {
 
     toast.success(`Signed in as ${roleLabel}.`)
     setPassword('')
-    navigate(isEmployer ? '/employer' : '/')
+    navigate(isEmployer ? '/employer' : returnTo)
   }
 
   async function handleGoogleLogin() {
@@ -385,10 +393,11 @@ export default function Login() {
 
                   <button
                     type="submit"
-                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7c3aed]/25 transition hover:bg-violet-500 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none"
+                    disabled={submitting}
+                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7c3aed]/25 transition hover:bg-violet-500 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <LogIn size={16} />
-                    Log In
+                    {submitting ? 'Signing in...' : 'Log In'}
                   </button>
                 </form>
 
