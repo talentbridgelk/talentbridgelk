@@ -1,9 +1,12 @@
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import JobCard from './components/JobCard.jsx'
 import JobFilters from './components/JobFilters.jsx'
 import searchIcon from './assets/search.svg'
 import { mockJobs } from './data/mockJobs.js'
+import { getSkillMatchPercent } from './data/skillMatch.js'
+import { readUserSkills } from '../auth/userSkills.js'
+import { useAuth } from '../auth/authState.js'
 import {
   filterJobs,
   getOptions,
@@ -22,6 +25,11 @@ const filterLabels = {
 }
 
 export default function Jobs() {
+  const { currentUser } = useAuth()
+  const userSkills = useMemo(
+    () => readUserSkills(currentUser?.email),
+    [currentUser?.email],
+  )
   // Initialize filters using the URL search parameter
   const [filters, setFilters] = useState(() => {
     const searchParams = new URLSearchParams(window.location.search)
@@ -203,7 +211,11 @@ export default function Jobs() {
             {visibleJobs.length > 0 ? (
               <div className="tb-jobs-grid">
                 {visibleJobs.map((job) => (
-                  <JobCard key={job.id} job={job} />
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    matchPercent={getSkillMatchPercent(job.skills, userSkills)}
+                  />
                 ))}
               </div>
             ) : (
