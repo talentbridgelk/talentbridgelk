@@ -57,35 +57,25 @@ export default function EmployerDashboard() {
           <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
         </div>
       </section>
-      {/* Recent Applications */}
+      {/* Applicants Table */}
       <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
-        <div className="flex flex-col justify-between gap-3 border-b border-white/10 p-5 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-semibold text-white">
-              Recent Applications
-            </h2>
-            <p className="mt-1 text-sm text-gray-400">
-              Review the latest candidates who applied for your vacancies.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="text-sm font-semibold text-violet-400 transition hover:text-violet-300"
-          >
-            View All Applications →
-          </button>
+        <div className="border-b border-white/10 p-5">
+          <h2 className="text-lg font-semibold text-white">Applicants</h2>
+          <p className="mt-1 text-sm text-gray-400">
+            Review candidates and manage their application decisions.
+          </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-left text-sm">
+          <table className="w-full min-w-[850px] text-left text-sm">
             <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
               <tr>
-                <th className="px-5 py-4 font-medium">Candidate</th>
-                <th className="px-5 py-4 font-medium">Position</th>
-                <th className="px-5 py-4 font-medium">Applied Date</th>
-                <th className="px-5 py-4 font-medium">Status</th>
-                <th className="px-5 py-4 text-right font-medium">Action</th>
+                <th className="px-5 py-4">Candidate</th>
+                <th className="px-5 py-4">University</th>
+                <th className="px-5 py-4">Skill Match</th>
+                <th className="px-5 py-4">CV</th>
+                <th className="px-5 py-4">Status</th>
+                <th className="px-5 py-4">Decision</th>
               </tr>
             </thead>
 
@@ -93,73 +83,75 @@ export default function EmployerDashboard() {
               {[
                 {
                   name: "Kasun Perera",
-                  email: "kasun@example.com",
-                  position: "Frontend Developer",
-                  date: "24 Dec 2026",
+                  university: "University of Colombo",
+                  match: "92%",
                   status: "Shortlisted",
                 },
                 {
                   name: "Nethmi Fernando",
-                  email: "nethmi@example.com",
-                  position: "UI/UX Designer",
-                  date: "23 Dec 2026",
+                  university: "University of Moratuwa",
+                  match: "85%",
                   status: "Pending",
                 },
                 {
                   name: "Tharindu Silva",
-                  email: "tharindu@example.com",
-                  position: "Backend Developer",
-                  date: "22 Dec 2026",
+                  university: "University of Kelaniya",
+                  match: "78%",
                   status: "Reviewed",
                 },
-                {
-                  name: "Amaya Jayawardena",
-                  email: "amaya@example.com",
-                  position: "Frontend Developer",
-                  date: "21 Dec 2026",
-                  status: "Pending",
-                },
-              ].map((application) => (
-                <tr
-                  key={application.email}
-                  className="transition-colors hover:bg-white/[0.02]"
-                >
-                  <td className="px-5 py-4">
-                    <p className="font-medium text-white">{application.name}</p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {application.email}
-                    </p>
-                  </td>
-
-                  <td className="px-5 py-4 text-gray-300">
-                    {application.position}
+              ].map((candidate) => (
+                <tr key={candidate.name} className="hover:bg-white/[0.02]">
+                  <td className="px-5 py-4 font-medium text-white">
+                    {candidate.name}
                   </td>
 
                   <td className="px-5 py-4 text-gray-400">
-                    {application.date}
+                    {candidate.university}
+                  </td>
+
+                  <td className="px-5 py-4 font-semibold text-violet-400">
+                    {candidate.match}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <button
+                      type="button"
+                      className="text-violet-400 hover:text-violet-300"
+                    >
+                      View CV
+                    </button>
                   </td>
 
                   <td className="px-5 py-4">
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-medium ${
-                        application.status === "Shortlisted"
+                        candidate.status === "Shortlisted"
                           ? "bg-emerald-500/10 text-emerald-400"
-                          : application.status === "Reviewed"
+                          : candidate.status === "Reviewed"
                             ? "bg-blue-500/10 text-blue-400"
                             : "bg-amber-500/10 text-amber-400"
                       }`}
                     >
-                      {application.status}
+                      {candidate.status}
                     </span>
                   </td>
 
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      type="button"
-                      className="font-medium text-violet-400 transition hover:text-violet-300"
-                    >
-                      View CV
-                    </button>
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
+                      >
+                        Accept
+                      </button>
+
+                      <button
+                        type="button"
+                        className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
