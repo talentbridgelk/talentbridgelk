@@ -1,6 +1,35 @@
 import { useState } from "react";
 
 export default function EmployerDashboard() {
+  const handleExportApplicants = () => {
+    const headers = ["Candidate", "University", "Skill Match", "Status"];
+
+    const rows = candidates.map((candidate) => [
+      candidate.name,
+      candidate.university,
+      candidate.match,
+      candidate.status,
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((row) =>
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "applicants.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  };
   const handlePublishJob = (e) => {
     e.preventDefault();
 
@@ -171,11 +200,21 @@ export default function EmployerDashboard() {
         {/* Applicants Table */}
         {activeTab === "Applicants" && (
           <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
-            <div className="border-b border-white/10 p-5">
-              <h2 className="text-lg font-semibold text-white">Applicants</h2>
-              <p className="mt-1 text-sm text-gray-400">
-                Review candidates and manage their application decisions.
-              </p>
+            <div className="flex flex-col justify-between gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="text-lg font-semibold text-white">Applicants</h2>
+                <p className="mt-1 text-sm text-gray-400">
+                  Review candidates who applied for your opportunities.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportApplicants}
+                className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-white/10 hover:text-white"
+              >
+                Export Applicant CSV
+              </button>
             </div>
 
             <div className="overflow-x-auto">
