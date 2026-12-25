@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { saveUserSkills } from "./userSkills.js";
 import {
   ArrowLeft,
   Briefcase,
@@ -226,9 +227,15 @@ export default function Register() {
 
     setErrors({});
     const roleLabel = accountType === "employer" ? "Employer" : "Student";
+    const skillsSaved =
+      accountType !== "student" ||
+      saveUserSkills(form.email.trim(), form.skills);
     toast.success(
       `${roleLabel} account details validated for ${form.email.trim()} (demo mode — connect backend API to save).`,
     );
+    if (!skillsSaved) {
+      toast.error("Your skills could not be saved in this browser.");
+    }
 
     setForm((prev) => ({
       ...prev,
