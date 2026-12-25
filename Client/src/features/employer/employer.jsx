@@ -1,7 +1,48 @@
 import { useState } from "react";
 
 export default function EmployerDashboard() {
+  const handlePublishJob = (e) => {
+    e.preventDefault();
+
+    if (
+      !jobForm.title.trim() ||
+      !jobForm.type ||
+      !jobForm.location.trim() ||
+      !jobForm.description.trim() ||
+      !jobForm.requirements.trim()
+    ) {
+      alert("Please complete all fields.");
+      return;
+    }
+
+    setJobs((previousJobs) => [
+      ...previousJobs,
+      {
+        title: jobForm.title,
+        type: jobForm.type,
+        applications: 0,
+        status: "Active",
+      },
+    ]);
+
+    setJobForm({
+      title: "",
+      type: "",
+      location: "",
+      description: "",
+      requirements: "",
+    });
+
+    setActiveTab("My Listings");
+  };
   const [activeTab, setActiveTab] = useState("Applicants");
+  const [jobForm, setJobForm] = useState({
+    title: "",
+    type: "",
+    location: "",
+    description: "",
+    requirements: "",
+  });
   const [jobs, setJobs] = useState([
     {
       title: "Frontend Developer Intern",
@@ -271,6 +312,109 @@ export default function EmployerDashboard() {
                 </tbody>
               </table>
             </div>
+          </section>
+        )}
+        {/* Post New Job */}
+        {activeTab === "Post New Job" && (
+          <section className="rounded-xl border border-white/10 bg-[#151522] p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-white">
+                Post New Opportunity
+              </h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Provide the details of your new job opportunity.
+              </p>
+            </div>
+
+            <form className="space-y-5" onSubmit={handlePublishJob}>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Job Title
+                </label>
+                <input
+                  type="text"
+                  value={jobForm.title}
+                  onChange={(e) =>
+                    setJobForm({ ...jobForm, title: e.target.value })
+                  }
+                  placeholder="Enter job title"
+                  className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                />
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-300">
+                    Employment Type
+                  </label>
+                  <select
+                    value={jobForm.type}
+                    onChange={(e) =>
+                      setJobForm({ ...jobForm, type: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                  >
+                    <option value="">Select employment type</option>
+                    <option value="Full-time">Full-time</option>
+                    <option value="Part-time">Part-time</option>
+                    <option value="Internship">Internship</option>
+                    <option value="Contract">Contract</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-300">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={jobForm.location}
+                    onChange={(e) =>
+                      setJobForm({ ...jobForm, location: e.target.value })
+                    }
+                    placeholder="Enter job location"
+                    className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Job Description
+                </label>
+                <textarea
+                  rows="4"
+                  value={jobForm.description}
+                  onChange={(e) =>
+                    setJobForm({ ...jobForm, description: e.target.value })
+                  }
+                  placeholder="Describe the job opportunity"
+                  className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Requirements
+                </label>
+                <textarea
+                  rows="4"
+                  value={jobForm.requirements}
+                  onChange={(e) =>
+                    setJobForm({ ...jobForm, requirements: e.target.value })
+                  }
+                  placeholder="Enter job requirements"
+                  className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
+              >
+                Publish Opportunity
+              </button>
+            </form>
           </section>
         )}
       </main>
