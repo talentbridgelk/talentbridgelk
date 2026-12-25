@@ -1,0 +1,28 @@
+import mongoose from 'mongoose'
+
+const applicationSchema = new mongoose.Schema(
+  {
+    job: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Job',
+      required: true,
+    },
+    studentId: { type: String, required: true, trim: true },
+    studentEmail: { type: String, required: true, trim: true, lowercase: true },
+    studentName: { type: String, trim: true, default: '' },
+    university: { type: String, trim: true, default: '' },
+    resumePath: { type: String, trim: true, default: '' },
+    resumeLink: { type: String, trim: true, default: '' },
+    status: {
+      type: String,
+      enum: ['Pending', 'Shortlisted', 'Rejected', 'pending', 'shortlisted', 'rejected'],
+      default: 'Pending',
+    },
+  },
+  { timestamps: true }
+)
+
+// Prevent duplicate applications for the same job by the same student
+applicationSchema.index({ job: 1, studentId: 1 }, { unique: true })
+
+export default mongoose.model('Application', applicationSchema)

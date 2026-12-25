@@ -11,70 +11,19 @@ import {
   Search,
   SearchX,
 } from "lucide-react";
-
-/* Answers reflect the prototype behaviour described in the project report
-   (PDF CVs up to 2 MB, rule-based skill match, demand-ranked roadmap,
-   pending / shortlisted / rejected statuses). */
-const FAQS = {
-  students: [
-    {
-      q: "How do I create a student account?",
-      a: "Choose Get started, register with your email and select the student role. After signing in, open My Profile to add your degree, university and skills.",
-    },
-    {
-      q: "How do I apply for an internship?",
-      a: "Open a vacancy from the Jobs & Interns page and select Apply. You must be signed in and have a CV uploaded. You can only apply to each vacancy once.",
-    },
-    {
-      q: "What CV format can I upload?",
-      a: "Upload a PDF of up to 2 MB from your profile. Other file types and larger files are rejected with an error message.",
-    },
-    {
-      q: "How can I track my applications?",
-      a: "Your dashboard lists every application with its current status: pending, shortlisted or rejected. Statuses update when the employer reviews you.",
-    },
-    {
-      q: "How does the Career Roadmap work?",
-      a: "We compare the skills on your profile with the skills a vacancy requires, then list what is missing with a learning link. The roadmap ranks missing skills by how many open jobs need them. It is rule-based, not a trained AI model.",
-    },
-    {
-      q: "Can I save jobs for later?",
-      a: "Yes. Bookmark any vacancy and revisit it from your saved jobs page.",
-    },
-  ],
-  employers: [
-    {
-      q: "How do I register as an employer?",
-      a: "Register with your company email and select the employer role. You will then see the Employer Dashboard where you can post and manage vacancies.",
-    },
-    {
-      q: "How do I post a vacancy?",
-      a: "Open the Post a job tab, enter the title, company, location, type, stipend and required skills (comma separated), then submit. Listed skills power the student skill match.",
-    },
-    {
-      q: "How do I review applicants?",
-      a: "Open the Applicants tab to see candidates for your own vacancies, view their CVs, and mark each one as shortlisted or rejected.",
-    },
-    {
-      q: "Can I see applicants for other employers' jobs?",
-      a: "No. Access is restricted so each employer only sees applications for jobs they posted.",
-    },
-    {
-      q: "Can I remove a vacancy?",
-      a: "Yes, you can delete a vacancy you posted. Administrators can also remove listings that break platform rules.",
-    },
-  ],
-};
+import { apiFetch } from "../../api.js";
 
 const TABS = [
   {
     id: "students",
+    category: "Students",
     label: "Students / Interns",
     icon: GraduationCap,
     blurb: "Accounts, applications and your career roadmap.",
   },
   {
     id: "employers",
+    category: "Employers",
     label: "Employers",
     icon: Building2,
     blurb: "Posting jobs and reviewing applicants.",
@@ -198,26 +147,64 @@ export default function Faq() {
   const [tab, setTab] = useState("students");
   const [openKey, setOpenKey] = useState("students-0");
   const [query, setQuery] = useState("");
+  const [faqs, setFaqs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     document.title = "FAQ | TalentBridgeLK";
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    apiFetch("/faqs")
+      .then((data) => {
+        if (!active) return;
+        setFaqs(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Unable to load FAQs right now.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const activeTab = TABS.find((t) => t.id === tab);
+
+  const tabFaqs = useMemo(() => {
+    return faqs
+      .filter(
+        (item) =>
+          item.category === activeTab.category ||
+          (tab === "students" && item.category === "General")
+      )
+      .map((item, i) => ({
+        key: item._id || `${tab}-${i}`,
+        q: item.question,
+        a: item.answer,
+      }));
+  }, [faqs, tab, activeTab.category]);
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return FAQS[tab]
-      .map((item, i) => ({ ...item, key: `${tab}-${i}` }))
-      .filter((item) => !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q));
-  }, [tab, query]);
+    return tabFaqs.filter(
+      (item) => !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q)
+    );
+  }, [tabFaqs, query]);
 
-  const popular = FAQS[tab][0];
+  const popular = tabFaqs[0] || null;
 
   const switchTab = (id) => {
     setTab(id);
     setQuery("");
-    setOpenKey(`${id}-0`);
+    setOpenKey("");
   };
 
   return (
@@ -301,7 +288,15 @@ export default function Faq() {
                 />
               </div>
 
-              {items.length > 0 ? (
+              {loading ? (
+                <div className="rounded-2xl border border-white/10 bg-[#12101c]/70 px-6 py-12 text-center text-sm text-slate-300">
+                  Loading questions...
+                </div>
+              ) : error ? (
+                <div className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-6 py-12 text-center text-sm text-rose-200">
+                  {error}
+                </div>
+              ) : items.length > 0 ? (
                 items.map((item, i) => (
                   <AccordionItem
                     key={item.key}
@@ -331,11 +326,11 @@ export default function Faq() {
 
               <div className="mt-5 flex items-center gap-4">
                 <div className="grid size-16 shrink-0 place-items-center rounded-full border-4 border-white/10 text-sm font-bold text-violet-300">
-                  {FAQS[tab].length}
+                  {tabFaqs.length}
                 </div>
                 <div>
                   <p className="font-semibold">
-                    {FAQS[tab].length} answers in {activeTab.label}
+                    {tabFaqs.length} answers in {activeTab.label}
                   </p>
                   <p className="text-sm text-slate-400">Open any question to read more.</p>
                 </div>
@@ -346,15 +341,18 @@ export default function Faq() {
               <p className="text-xs font-semibold uppercase tracking-widest text-violet-300">
                 Most asked
               </p>
-              <p className="mt-2 text-lg font-bold leading-snug">{popular.q}</p>
+              <p className="mt-2 text-lg font-bold leading-snug">
+                {popular ? popular.q : "No questions yet"}
+              </p>
 
               <button
                 type="button"
+                disabled={!popular}
                 onClick={() => {
                   setQuery("");
-                  setOpenKey(`${tab}-0`);
+                  if (popular) setOpenKey(popular.key);
                 }}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:opacity-50"
               >
                 Read answer <ArrowRight size={16} aria-hidden="true" />
               </button>

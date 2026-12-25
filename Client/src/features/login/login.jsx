@@ -175,7 +175,7 @@ function Field({
 export default function Login() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, signInWithGoogle } = useAuth()
 
   const requestedRole = location.state?.accountType
   const initialRole = VALID_ACCOUNT_IDS.has(requestedRole)
@@ -245,11 +245,11 @@ export default function Login() {
     navigate(isAdminRole ? '/admin' : '/')
   }
 
-  function handleGoogleLogin() {
-    toast(
-      `Google sign-in selected for ${roleLabel} (demo mode — connect Google OAuth / Firebase to authenticate).`,
-      { icon: 'ℹ️' },
-    )
+  async function handleGoogleLogin() {
+    const { error } = await signInWithGoogle(accountType)
+    if (error) {
+      toast.error(error.message || 'Could not start Google sign-in.')
+    }
   }
 
   return (

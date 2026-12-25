@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { roadmaps } from './roadmapData.js'
+import { apiFetch } from '../../api.js'
 import './roadmap.css'
 
 const paths = {
@@ -89,19 +89,19 @@ function Status({ skill, done }) {
   )
 }
 
-function RoleTabs({ current, select }) {
+function RoleTabs({ tracks, current, select }) {
   function move(event, index) {
-    const last = roadmaps.length - 1
+    const last = tracks.length - 1
     const targets = { Home: 0, End: last, ArrowLeft: index ? index - 1 : last, ArrowRight: index === last ? 0 : index + 1 }
     if (!Object.hasOwn(targets, event.key)) return
     event.preventDefault()
-    const next = roadmaps[targets[event.key]]
+    const next = tracks[targets[event.key]]
     select(next)
     document.getElementById('rm-' + next.id).focus()
   }
   return (
     <div role="tablist" aria-label="Career paths" className="rm-tabs grid grid-cols-2 gap-1 p-1.5 md:grid-cols-4">
-      {roadmaps.map((role, index) => (
+      {tracks.map((role, index) => (
         <button type="button" role="tab" key={role.id} id={'rm-' + role.id}
           aria-controls="rm-panel" aria-selected={current === role} tabIndex={current === role ? 0 : -1}
           onClick={() => select(role)} onKeyDown={event => move(event, index)}>
@@ -288,15 +288,50 @@ function RolePath({ role, progress, save }) {
 }
 
 export default function Roadmap() {
-  const [role, setRole] = useState(() => {
-    try {
-      const id = sessionStorage.getItem('tblk.roadmap.role')
-      return roadmaps.find(item => item.id === id) ?? roadmaps[0]
-    } catch {
-      return roadmaps[0]
-    }
-  })
+  const [tracks, setTracks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [role, setRole] = useState(null)
+  const [temporary, setTemporary] = useState(false)
+  const [progress, setProgress] = useState({})
+
   useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    apiFetch('/roadmap/tracks')
+      .then((data) => {
+        if (!active) return
+        const list = Array.isArray(data) ? data : []
+        setTracks(list)
+        if (list.length > 0) {
+          let storedId = null
+          try {
+            storedId = sessionStorage.getItem('tblk.roadmap.role')
+          } catch {
+            storedId = null
+          }
+          const initial = list.find((item) => item.id === storedId) ?? list[0]
+          setRole(initial)
+          setProgress(
+            Object.fromEntries(list.map((item) => [item.id, readProgress('tblk.roadmap.v1.' + item.id)]))
+          )
+        }
+      })
+      .catch((err) => {
+        if (!active) return
+        setError(err.message || 'Unable to load career roadmaps.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!role) return
     const previousTitle = document.title
     document.title = role.name + ' Roadmap | TalentBridgeLK'
     try {
@@ -306,12 +341,9 @@ export default function Roadmap() {
     }
     return () => { document.title = previousTitle }
   }, [role])
-  const [temporary, setTemporary] = useState(false)
-  const [progress, setProgress] = useState(() => Object.fromEntries(
-    roadmaps.map(item => [item.id, readProgress('tblk.roadmap.v1.' + item.id)])
-  ))
 
   function save(ids) {
+    if (!role) return
     setProgress({ ...progress, [role.id]: ids })
     try {
       localStorage.setItem('tblk.roadmap.v1.' + role.id, JSON.stringify(ids))
@@ -326,15 +358,32 @@ export default function Roadmap() {
         <header className="rm-hero">
           <div>
             <h1>Career <span>Roadmap</span></h1>
-            <p>{role.goal}</p>
+            <p>{role ? role.goal : 'Explore structured learning paths aligned with real roles in Sri Lanka.'}</p>
           </div>
           <Landscape />
         </header>
-        <RoleTabs current={role} select={setRole} />
-        <p className="rm-note" role="status">{temporary
-          ? 'Browser storage unavailable. New changes may be lost on refresh.'
-          : 'Mark the skills you know to find your gaps. Progress is saved in this browser only.'}</p>
-        <RolePath key={role.id} role={role} progress={progress[role.id]} save={save} />
+
+        {loading ? (
+          <div className="mt-6 rounded-2xl border border-white/10 bg-[#161522] px-6 py-14 text-center text-sm text-slate-300">
+            Loading career roadmaps...
+          </div>
+        ) : error ? (
+          <div className="mt-6 rounded-2xl border border-rose-500/30 bg-rose-950/30 px-6 py-14 text-center text-sm text-rose-200">
+            {error}
+          </div>
+        ) : tracks.length === 0 || !role ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-[#161522] px-6 py-14 text-center text-sm text-slate-400">
+            No career roadmaps available yet.
+          </div>
+        ) : (
+          <>
+            <RoleTabs tracks={tracks} current={role} select={setRole} />
+            <p className="rm-note" role="status">{temporary
+              ? 'Browser storage unavailable. New changes may be lost on refresh.'
+              : 'Mark the skills you know to find your gaps. Progress is saved in this browser only.'}</p>
+            <RolePath key={role.id} role={role} progress={progress[role.id] || []} save={save} />
+          </>
+        )}
       </div>
     </main>
   )
