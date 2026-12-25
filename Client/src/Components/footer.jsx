@@ -199,15 +199,6 @@ const Footer = () => {
 
               <li>
                 <a
-                  href="/roadmap"
-                  className="hover:text-purple-400 transition-colors duration-200"
-                >
-                  Skill Roadmaps
-                </a>
-              </li>
-
-              <li>
-                <a
                   href="/jobs"
                   className="hover:text-purple-400 transition-colors duration-200"
                 >

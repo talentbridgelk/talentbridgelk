@@ -63,6 +63,9 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
 
+  const [rating, setRating] = useState(0);
+  const [feedback, setFeedback] = useState("");
+
   const goToJobs = (term) => {
     const q = term.trim();
     navigate(q ? `/jobs?search=${encodeURIComponent(q)}` : "/jobs");
@@ -166,6 +169,246 @@ export default function Home() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/*Add Animation to the Testimonials section*/}
+      <style>
+        {`
+      @keyframes testimonial-scroll {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(-50%);
+        }
+      }
+
+      @keyframes testimonial-scroll-reverse {
+        from {
+          transform: translateX(-50%);
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+
+      .animate-testimonial-scroll {
+        animation: testimonial-scroll 40s linear infinite;
+      }
+
+      .animate-testimonial-scroll-reverse {
+        animation: testimonial-scroll-reverse 45s linear infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .animate-testimonial-scroll,
+        .animate-testimonial-scroll-reverse {
+          animation: none;
+        }
+      }
+    `}
+      </style>
+      {/* Testimonials Section */}
+      <section className="relative overflow-hidden bg-gray-950 pt-20 pb-6 sm:pt-24 sm:pb-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Section Header */}
+          <div className="mb-14 flex flex-col items-center text-center">
+            <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">
+              Student Experiences
+            </span>
+
+            <h2 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+              Trusted by future{" "}
+              <span className="bg-gradient-to-r from-violet-400 to-purple-600 bg-clip-text text-transparent">
+                professionals
+              </span>
+            </h2>
+
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-gray-400 sm:text-base">
+              Discover how TalentBridge LK helps students and graduates take the
+              next step in their career journey.
+            </p>
+          </div>
+
+          {/* Testimonial Row 1 */}
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-gray-950 to-transparent sm:w-24" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-gray-950 to-transparent sm:w-24" />
+
+            <div className="overflow-hidden">
+              <div className="flex w-max animate-testimonial-scroll hover:[animation-play-state:paused] motion-reduce:animate-none">
+                {[1, 2].map((group) => (
+                  <div key={group} className="flex gap-5 pr-5">
+                    {[
+                      {
+                        name: "Nipun Perera",
+                        role: "Software Engineering Student",
+                        initials: "NP",
+                        rating: 5,
+                        text: "TalentBridge LK makes finding internship opportunities much easier. The platform is simple and student-friendly.",
+                      },
+                      {
+                        name: "Tharushi Silva",
+                        role: "IT Graduate",
+                        initials: "TS",
+                        rating: 5,
+                        text: "The career roadmap feature is really helpful. It gives me a clear idea of the skills I need to improve.",
+                      },
+                      {
+                        name: "Sahan Fernando",
+                        role: "Undergraduate",
+                        initials: "SF",
+                        rating: 5,
+                        text: "A clean and useful platform for discovering entry-level jobs and internships in Sri Lanka.",
+                      },
+                      {
+                        name: "Kavindu Jayasinghe",
+                        role: "Computer Science Student",
+                        initials: "KJ",
+                        rating: 4,
+                        text: "I like how job searching and career development resources are available in one place.",
+                      },
+                    ].map((review) => (
+                      <article
+                        key={review.name}
+                        className="group w-[300px] shrink-0 rounded-2xl border border-gray-800 bg-gradient-to-br from-gray-900 to-gray-950 p-6 transition duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-xl hover:shadow-violet-950/20 sm:w-[340px]"
+                      >
+                        {/* Rating */}
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm tracking-widest text-amber-400">
+                            {"★".repeat(review.rating)}
+                            <span className="text-gray-700">
+                              {"★".repeat(5 - review.rating)}
+                            </span>
+                          </div>
+
+                          <span className="text-3xl font-serif text-violet-500/30">
+                            "
+                          </span>
+                        </div>
+
+                        {/* Review */}
+                        <p className="mt-4 min-h-[100px] text-sm leading-7 text-gray-300">
+                          {review.text}
+                        </p>
+
+                        {/* User */}
+                        <div className="mt-6 flex items-center gap-3 border-t border-gray-800 pt-5">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-violet-500/30 bg-violet-500/10 text-sm font-bold text-violet-400">
+                            {review.initials}
+                          </div>
+
+                          <div>
+                            <h3 className="text-sm font-semibold text-white">
+                              {review.name}
+                            </h3>
+                            <p className="mt-1 text-xs text-gray-500">
+                              {review.role}
+                            </p>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Text */}
+          <div className="mt-12 text-center">
+            <p className="text-sm text-gray-500">
+              Have an experience to share?
+              <button
+                type="button"
+                onClick={() => {
+                  document.getElementById("feedback-form")?.scrollIntoView({
+                    behavior: "smooth",
+                  });
+                }}
+                className="ml-2 font-medium text-violet-400 transition hover:text-violet-300"
+              >
+                Share your feedback →
+              </button>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Share Feedback */}
+      <section id="feedback-form" className="bg-gray-950 px-4 py-12 sm:px-6">
+        <div className="mx-auto max-w-7xl rounded-2xl border border-gray-800 bg-gradient-to-r from-violet-950/40 to-gray-900 p-6 sm:p-10">
+          <div className="grid items-center gap-8 md:grid-cols-2">
+            {/* Left Content */}
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-widest text-violet-400">
+                Your Voice Matters
+              </span>
+              <h2 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
+                Share Your Experience
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-6 text-gray-400">
+                Have you used TalentBridge LK? Share your experience and help
+                other students take their next career step.
+              </p>
+            </div>
+
+            {/* Right Form */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                toast.success("Thank you for your feedback!");
+                setFeedback("");
+                setRating(0);
+              }}
+              className="space-y-4"
+            >
+              <input
+                type="text"
+                placeholder="Your name"
+                required
+                className="w-full rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+              />
+
+              <div>
+                <p className="mb-2 text-sm text-gray-400">
+                  Rate your experience
+                </p>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      className={`text-2xl transition hover:scale-110 ${
+                        star <= rating ? "text-amber-400" : "text-gray-600"
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <textarea
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="Write your experience..."
+                required
+                rows={3}
+                className="w-full resize-none rounded-lg border border-gray-700 bg-gray-950/80 px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+              />
+
+              <button
+                type="submit"
+                disabled={!rating}
+                className="rounded-lg bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+              >
+                Submit Feedback →
+              </button>
+            </form>
+          </div>
+        </div>
       </section>
 
       {/* Call to action */}
