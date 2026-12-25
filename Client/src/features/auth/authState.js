@@ -1,14 +1,16 @@
 import { createContext, useContext } from "react";
 
 export const SESSION_STORAGE_KEY = "talentbridgelk_demo_session";
+export const PENDING_ROLE_KEY = "talentbridgelk_pending_oauth_role";
 
 export const VALID_ROLES = new Set(["student", "employer", "admin"]);
 
 export const AuthContext = createContext({
   currentUser: null,
   isAdmin: false,
-  login: () => {},
-  logout: () => {},
+  login: () => false,
+  logout: async () => {},
+  signInWithGoogle: async () => ({ error: new Error("Auth provider not initialized") }),
 });
 
 export function readStoredSession() {
@@ -26,8 +28,11 @@ export function readStoredSession() {
     }
 
     return {
+      id: parsed.id || "",
+      name: parsed.name || "",
       email: parsed.email.trim(),
       role: parsed.role,
+      provider: parsed.provider || "local",
     };
   } catch {
     return null;
@@ -44,8 +49,11 @@ export function writeStoredSession(user) {
     window.sessionStorage.setItem(
       SESSION_STORAGE_KEY,
       JSON.stringify({
+        id: user.id || "",
+        name: user.name || "",
         email: user.email,
         role: user.role,
+        provider: user.provider || "local",
       }),
     );
   } catch {

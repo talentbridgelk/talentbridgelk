@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { useAuth } from '../auth/authState.js'
 import {
   ArrowRight,
   Briefcase,
@@ -202,6 +203,7 @@ function Field({
 }
 
 export default function Signup() {
+  const { signInWithGoogle } = useAuth()
   const location = useLocation()
   const requestedRole = location.state?.accountType
   const initialRole = VALID_ACCOUNT_IDS.has(requestedRole)
@@ -292,11 +294,11 @@ export default function Signup() {
     setAgreed(false)
   }
 
-  function handleGoogleSignup() {
-    toast(
-      `Google sign-up selected for ${roleLabel} (demo mode — connect Google OAuth / Firebase to register).`,
-      { icon: 'ℹ️' },
-    )
+  async function handleGoogleSignup() {
+    const { error } = await signInWithGoogle(accountType)
+    if (error) {
+      toast.error(error.message || 'Could not start Google sign-up.')
+    }
   }
 
   return (

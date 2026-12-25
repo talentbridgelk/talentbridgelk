@@ -9,6 +9,9 @@ services:
     volumes:
       - ./Client:/app
       - /app/node_modules
+    env_file:
+      - path: ./Client/.env
+        required: false
     environment:
       - VITE_API_URL=http://localhost:5000/api
     depends_on:
