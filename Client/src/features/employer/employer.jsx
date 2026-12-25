@@ -94,18 +94,21 @@ export default function EmployerDashboard() {
   ]);
   const [candidates, setCandidates] = useState([
     {
+      id: 1,
       name: "Kasun Perera",
       university: "University of Colombo",
       match: "92%",
       status: "Shortlisted",
     },
     {
+      id: 2,
       name: "Nethmi Fernando",
       university: "University of Moratuwa",
       match: "85%",
       status: "Pending",
     },
     {
+      id: 3,
       name: "Tharindu Silva",
       university: "University of Kelaniya",
       match: "78%",
@@ -249,7 +252,7 @@ export default function EmployerDashboard() {
 
                 <tbody className="divide-y divide-white/5">
                   {candidates.map((candidate) => (
-                    <tr key={candidate.name} className="hover:bg-white/[0.02]">
+                    <tr key={candidate.title} className="hover:bg-white/[0.02]">
                       <td className="px-5 py-4 font-medium text-white">
                         {candidate.name}
                       </td>
@@ -341,7 +344,7 @@ export default function EmployerDashboard() {
 
                 <tbody className="divide-y divide-white/5">
                   {jobs.map((job) => (
-                    <tr key={candidate.id} className="hover:bg-white/[0.02]">
+                    <tr key={job.id} className="hover:bg-white/[0.02]">
                       <td className="px-5 py-4 font-medium text-white">
                         {job.title}
                       </td>
