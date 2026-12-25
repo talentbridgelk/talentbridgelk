@@ -2,6 +2,26 @@ import { useState } from "react";
 
 export default function EmployerDashboard() {
   const [activeTab, setActiveTab] = useState("Applicants");
+  const [jobs, setJobs] = useState([
+    {
+      title: "Frontend Developer Intern",
+      type: "Internship",
+      applications: 24,
+      status: "Active",
+    },
+    {
+      title: "Backend Developer",
+      type: "Full-time",
+      applications: 18,
+      status: "Active",
+    },
+    {
+      title: "UI/UX Designer Intern",
+      type: "Internship",
+      applications: 12,
+      status: "Closed",
+    },
+  ]);
   const [candidates, setCandidates] = useState([
     {
       name: "Kasun Perera",
@@ -193,6 +213,58 @@ export default function EmployerDashboard() {
                             Reject
                           </button>
                         </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        {/* My Listings */}
+        {activeTab === "My Listings" && (
+          <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
+            <div className="border-b border-white/10 p-5">
+              <h2 className="text-lg font-semibold text-white">My Listings</h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Manage your published job opportunities.
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[750px] text-left text-sm">
+                <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
+                  <tr>
+                    <th className="px-5 py-4">Job Title</th>
+                    <th className="px-5 py-4">Employment Type</th>
+                    <th className="px-5 py-4">Applications</th>
+                    <th className="px-5 py-4">Status</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-white/5">
+                  {jobs.map((job) => (
+                    <tr key={job.title} className="hover:bg-white/[0.02]">
+                      <td className="px-5 py-4 font-medium text-white">
+                        {job.title}
+                      </td>
+
+                      <td className="px-5 py-4 text-gray-400">{job.type}</td>
+
+                      <td className="px-5 py-4 text-gray-300">
+                        {job.applications}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            job.status === "Active"
+                              ? "bg-emerald-500/10 text-emerald-400"
+                              : "bg-gray-500/10 text-gray-400"
+                          }`}
+                        >
+                          {job.status}
+                        </span>
                       </td>
                     </tr>
                   ))}
