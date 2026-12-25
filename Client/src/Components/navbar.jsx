@@ -12,7 +12,7 @@ const baseNavigationLinks = [
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { currentUser, isAdmin, logout } = useAuth();
+  const { currentUser, isAdmin, isEmployer, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -20,10 +20,12 @@ export default function Navbar() {
 
   const navigationLinks = isAdmin
     ? [...baseNavigationLinks, { label: "Admin Console", path: "/admin" }]
-    : baseNavigationLinks;
+    : isEmployer
+      ? [...baseNavigationLinks, { label: "Employer Portal", path: "/employer" }]
+      : baseNavigationLinks;
 
-  function handleLogout() {
-    logout();
+  async function handleLogout() {
+    await logout();
     setIsMenuOpen(false);
     toast.success("Logged out successfully.");
     navigate("/");

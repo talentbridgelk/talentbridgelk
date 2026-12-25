@@ -11,15 +11,13 @@ import {
   Lock,
   LogIn,
   Mail,
-  Shield,
   UserPlus,
 } from 'lucide-react'
 import { useAuth } from '../auth/authState.js'
 
 const ACCOUNT_TYPES = [
-  { id: 'student', label: 'Student', icon: GraduationCap },
+  { id: 'student', label: 'Student / Undergraduate', icon: GraduationCap },
   { id: 'employer', label: 'Employer', icon: Briefcase },
-  { id: 'admin', label: 'Admin', icon: Shield },
 ]
 
 const BENEFITS = {
@@ -32,11 +30,6 @@ const BENEFITS = {
     'Post vacancies in minutes',
     'Review applicants and their CVs',
     'Shortlist the best candidates',
-  ],
-  admin: [
-    'Verify employer organizations',
-    'Moderate active job listings',
-    'Monitor users and export audit logs',
   ],
 }
 
@@ -175,7 +168,7 @@ function Field({
 export default function Login() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { login, signInWithGoogle } = useAuth()
+  const { signInWithEmail, signInWithGoogle } = useAuth()
 
   const requestedRole = location.state?.accountType
   const initialRole = VALID_ACCOUNT_IDS.has(requestedRole)
@@ -187,15 +180,11 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
 
   const isEmployer = accountType === 'employer'
-  const isAdminRole = accountType === 'admin'
-  const roleLabel = isAdminRole
-    ? 'Administrator'
-    : isEmployer
-      ? 'Employer'
-      : 'Student'
+  const roleLabel = isEmployer ? 'Employer' : 'Student / Undergraduate'
 
   function validateForm() {
     const nextErrors = {}
@@ -226,7 +215,7 @@ export default function Login() {
     if (errors.password) setErrors((prev) => ({ ...prev, password: '' }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const validationErrors = validateForm()
@@ -237,12 +226,22 @@ export default function Login() {
     }
 
     setErrors({})
-    login({ email: email.trim(), role: accountType })
-    toast.success(
-      `${roleLabel} login validated for ${email.trim()} (demo mode — connect backend API to authenticate).`,
-    )
+    setSubmitting(true)
+    const { error } = await signInWithEmail({
+      email: email.trim(),
+      password,
+      expectedRole: accountType,
+    })
+    setSubmitting(false)
+
+    if (error) {
+      toast.error(error.message || 'Invalid email or password.')
+      return
+    }
+
+    toast.success(`Signed in as ${roleLabel}.`)
     setPassword('')
-    navigate(isAdminRole ? '/admin' : '/')
+    navigate(isEmployer ? '/employer' : '/')
   }
 
   async function handleGoogleLogin() {
@@ -262,11 +261,9 @@ export default function Login() {
               Welcome <span className="text-violet-400">back</span>
             </h1>
             <p className="mt-3 text-slate-300">
-              {isAdminRole
-                ? 'Log in to verify employers, moderate listings, and monitor platform activity.'
-                : isEmployer
-                  ? 'Log in to manage your internship postings and applicants.'
-                  : 'Log in to apply for internships and track your career roadmap.'}
+              {isEmployer
+                ? 'Log in to manage your internship postings and applicants.'
+                : 'Log in to apply for internships and track your career roadmap.'}
             </p>
           </div>
           <div className="hidden w-full max-w-sm justify-end md:flex lg:max-w-md">
@@ -278,7 +275,7 @@ export default function Login() {
         <div
           role="group"
           aria-label="Account type"
-          className="mt-8 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-[#12101c] p-1.5 sm:gap-2 sm:p-2"
+          className="mt-8 grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-[#12101c] p-1.5 sm:gap-2 sm:p-2"
         >
           {ACCOUNT_TYPES.map(({ id, label, icon: Icon }) => {
             const isSelected = accountType === id
@@ -330,11 +327,7 @@ export default function Login() {
                     value={email}
                     onChange={handleEmailChange}
                     placeholder={
-                      isAdminRole
-                        ? 'admin@talentbridgelk.lk'
-                        : isEmployer
-                          ? 'hr@company.lk'
-                          : 'you@university.ac.lk'
+                      isEmployer ? 'hr@company.lk' : 'you@university.ac.lk'
                     }
                     error={errors.email}
                   />
@@ -460,7 +453,7 @@ export default function Login() {
               state={{ accountType }}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-500 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none"
             >
-              Create {isAdminRole ? 'admin ' : ''}account{' '}
+              Create account{' '}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </aside>
