@@ -112,11 +112,10 @@ export default function EmployerDashboard() {
       status: "Reviewed",
     },
   ]);
-
-  const updateCandidateStatus = (candidateName, newStatus) => {
+  const updateCandidateStatus = (candidateId, newStatus) => {
     setCandidates((previousCandidates) =>
       previousCandidates.map((candidate) =>
-        candidate.name === candidateName
+        candidate.id === candidateId
           ? { ...candidate, status: newStatus }
           : candidate,
       ),
@@ -140,6 +139,7 @@ export default function EmployerDashboard() {
 
           <button
             type="button"
+            onClick={() => setActiveTab("Post New Job")}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
           >
             <span className="text-lg">+</span>
@@ -152,7 +152,9 @@ export default function EmployerDashboard() {
             <p className="text-sm font-medium text-gray-400">
               Active Vacancies
             </p>
-            <h2 className="mt-3 text-3xl font-bold text-white">08</h2>
+            <h2 className="mt-3 text-3xl font-bold text-white">
+              {jobs.filter((job) => job.status === "Active").length}
+            </h2>
             <p className="mt-2 text-xs text-emerald-400">Currently published</p>
           </div>
 
@@ -160,7 +162,9 @@ export default function EmployerDashboard() {
             <p className="text-sm font-medium text-gray-400">
               Total Applications
             </p>
-            <h2 className="mt-3 text-3xl font-bold text-white">124</h2>
+            <h2 className="mt-3 text-3xl font-bold text-white">
+              {jobs.reduce((total, job) => total + job.applications, 0)}
+            </h2>
             <p className="mt-2 text-xs text-gray-400">Applications received</p>
           </div>
 
@@ -168,7 +172,15 @@ export default function EmployerDashboard() {
             <p className="text-sm font-medium text-gray-400">
               Shortlisted Candidates
             </p>
-            <h2 className="mt-3 text-3xl font-bold text-white">32</h2>
+            <h2 className="mt-3 text-3xl font-bold text-white">
+              {
+                candidates.filter(
+                  (candidate) =>
+                    candidate.status === "Accepted" ||
+                    candidate.status === "Shortlisted",
+                ).length
+              }
+            </h2>
             <p className="mt-2 text-xs text-violet-400">
               Selected for consideration
             </p>
@@ -176,7 +188,12 @@ export default function EmployerDashboard() {
 
           <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
             <p className="text-sm font-medium text-gray-400">Pending Reviews</p>
-            <h2 className="mt-3 text-3xl font-bold text-white">18</h2>
+            <h2 className="mt-3 text-3xl font-bold text-white">
+              {
+                candidates.filter((candidate) => candidate.status === "Pending")
+                  .length
+              }
+            </h2>
             <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
           </div>
         </section>
@@ -276,7 +293,7 @@ export default function EmployerDashboard() {
                           <button
                             type="button"
                             onClick={() =>
-                              updateCandidateStatus(candidate.name, "Accepted")
+                              updateCandidateStatus(candidate.id, "Accepted")
                             }
                             className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
                           >
@@ -286,7 +303,7 @@ export default function EmployerDashboard() {
                           <button
                             type="button"
                             onClick={() =>
-                              updateCandidateStatus(candidate.name, "Rejected")
+                              updateCandidateStatus(candidate.id, "Rejected")
                             }
                             className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
                           >
@@ -324,7 +341,7 @@ export default function EmployerDashboard() {
 
                 <tbody className="divide-y divide-white/5">
                   {jobs.map((job) => (
-                    <tr key={job.title} className="hover:bg-white/[0.02]">
+                    <tr key={candidate.id} className="hover:bg-white/[0.02]">
                       <td className="px-5 py-4 font-medium text-white">
                         {job.title}
                       </td>
