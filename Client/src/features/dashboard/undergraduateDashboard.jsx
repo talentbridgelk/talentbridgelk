@@ -58,18 +58,23 @@ export default function UndergraduateDashboard() {
 
         {/* Dashboard Tabs */}
         <section className="mb-6">
-          <div className="flex flex-wrap gap-2 border-b border-white/10">
-            {["Applications", "Saved Jobs", "Demand Roadmap"].map((tab) => (
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#141421] p-1">
+            {[
+              { label: "Applications", count: applications.length },
+              { label: "Saved Jobs", count: savedJobs.length },
+              { label: "Demand Roadmap", count: null },
+            ].map((tab) => (
               <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`border-b-2 px-5 py-4 text-sm font-medium transition ${
-                  activeTab === tab
-                    ? "border-purple-500 text-purple-400"
-                    : "border-transparent text-gray-400 hover:text-white"
+                key={tab.label}
+                onClick={() => setActiveTab(tab.label)}
+                className={`rounded-xl px-5 py-3 text-sm font-medium transition ${
+                  activeTab === tab.label
+                    ? "bg-purple-600 text-white shadow-lg shadow-purple-900/20"
+                    : "text-gray-400 hover:text-white"
                 }`}
               >
-                {tab}
+                {tab.label}
+                {tab.count !== null && ` (${tab.count})`}
               </button>
             ))}
           </div>
