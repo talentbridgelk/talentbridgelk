@@ -51,19 +51,21 @@ import { useAuth } from "../auth/authState.js";
 const TABS = [
   { id: "jobs", label: "Job Moderation" },
   { id: "employers", label: "Employer Verification" },
+  { id: "applications", label: "Applications" },
   { id: "users", label: "Users" },
 ];
 
 function getStatusBadgeClass(status) {
-  switch (status) {
-    case "Active":
-    case "Verified":
+  switch (String(status || "").toLowerCase()) {
+    case "active":
+    case "verified":
+    case "shortlisted":
       return "border-emerald-500/25 bg-emerald-500/10 text-[#60e2b5]";
-    case "Pending":
+    case "pending":
       return "border-amber-500/25 bg-amber-500/10 text-[#f7bc65]";
-    case "Removed":
-    case "Rejected":
-    case "Suspended":
+    case "removed":
+    case "rejected":
+    case "suspended":
       return "border-rose-500/25 bg-rose-950/60 text-rose-300";
     default:
       return "border-[#2c293e] bg-white/5 text-slate-300";
@@ -102,6 +104,7 @@ export default function Admin() {
   const [jobs, setJobs] = useState([]);
   const [employers, setEmployers] = useState([]);
   const [users, setUsers] = useState([]);
+  const [applications, setApplications] = useState([]);
   const [auditLog, setAuditLog] = useState([]);
 
   useEffect(() => {
@@ -115,8 +118,9 @@ export default function Admin() {
     Promise.all([
       apiFetch("/admin/jobs", { headers: adminHeaders }),
       apiFetch("/admin/users", { headers: adminHeaders }),
+      apiFetch("/admin/applications", { headers: adminHeaders }),
     ])
-      .then(([jobsData, usersData]) => {
+      .then(([jobsData, usersData, appsData]) => {
         if (!active) return;
 
         const mappedJobs = (Array.isArray(jobsData) ? jobsData : []).map((j) => ({
@@ -151,6 +155,7 @@ export default function Admin() {
           id: u.userId,
           name: u.name || u.companyName || u.email,
           email: u.email,
+          affiliation: u.university || u.companyName || "—",
           role:
             u.role === "admin"
               ? "Admin"
@@ -162,9 +167,24 @@ export default function Admin() {
           moderationReason: "",
         }));
 
+        const mappedApps = (Array.isArray(appsData) ? appsData : []).map((a) => ({
+          id: a._id,
+          studentName: a.studentName || a.studentEmail,
+          studentEmail: a.studentEmail,
+          university: a.university || "—",
+          jobTitle: a.job?.title || "Deleted Job",
+          company: a.job?.company || "—",
+          location: a.job?.location || "Remote",
+          status: a.status
+            ? a.status.charAt(0).toUpperCase() + a.status.slice(1).toLowerCase()
+            : "Pending",
+          appliedDate: a.createdAt ? a.createdAt.slice(0, 10) : "",
+        }));
+
         setJobs(mappedJobs);
         setEmployers(mappedEmployers);
         setUsers(mappedUsers);
+        setApplications(mappedApps);
       })
       .catch((err) => {
         if (!active) return;
@@ -184,10 +204,7 @@ export default function Admin() {
 
   const stats = useMemo(() => {
     const activeJobsList = jobs.filter((job) => job.status === "Active");
-    const totalApplications = activeJobsList.reduce(
-      (sum, job) => sum + job.applicants,
-      0,
-    );
+    const totalApplications = applications.length;
     const pendingVerifications = employers.filter(
       (emp) => emp.status === "Pending",
     ).length;
@@ -198,7 +215,22 @@ export default function Admin() {
       applications: totalApplications,
       pendingVerifications,
     };
-  }, [jobs, employers, users]);
+  }, [jobs, employers, users, applications]);
+
+  const filteredApplications = useMemo(() => {
+    const q = filterQuery.toLowerCase();
+    return applications.filter((app) => {
+      if (!q) return true;
+      return (
+        app.studentName.toLowerCase().includes(q) ||
+        app.studentEmail.toLowerCase().includes(q) ||
+        app.university.toLowerCase().includes(q) ||
+        app.jobTitle.toLowerCase().includes(q) ||
+        app.company.toLowerCase().includes(q) ||
+        app.status.toLowerCase().includes(q)
+      );
+    });
+  }, [applications, filterQuery]);
 
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
@@ -574,7 +606,11 @@ export default function Admin() {
           </button>
 
           {/* Applications */}
-          <div className="flex items-center justify-between rounded-2xl border border-[#2c293e] bg-[#161522] p-5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("applications")}
+            className="flex items-center justify-between rounded-2xl border border-[#2c293e] bg-[#161522] p-5 text-left transition hover:border-violet-500/40 focus-visible:outline-2 focus-visible:outline-violet-400"
+          >
             <div>
               <p className="text-xs font-medium text-[#b1afc5]">Applications</p>
               <p className="mt-1.5 text-3xl font-bold text-[#bca4ff] tabular-nums">
@@ -584,7 +620,7 @@ export default function Admin() {
             <span className="grid size-12 place-items-center rounded-xl border border-violet-500/30 bg-violet-500/15 text-[#bca4ff]">
               <ClipboardList size={21} />
             </span>
-          </div>
+          </button>
 
           {/* Pending verifications */}
           <button
@@ -980,6 +1016,69 @@ export default function Admin() {
           )}
 
           {/* USERS TABLE */}
+          {activeTab === "applications" && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="border-b border-[#2c293e] bg-[#12111d] text-xs font-semibold text-[#b1afc5]">
+                  <tr>
+                    <th className="px-6 py-3.5">Student</th>
+                    <th className="px-6 py-3.5">University</th>
+                    <th className="px-6 py-3.5">Job Role</th>
+                    <th className="px-6 py-3.5">Company</th>
+                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5 text-right">Applied</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2c293e]">
+                  {filteredApplications.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-6 py-10 text-center text-sm text-[#b1afc5]"
+                      >
+                        No applications found.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredApplications.map((app) => (
+                      <tr key={app.id} className="hover:bg-white/[0.02]">
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-white">
+                            {app.studentName}
+                          </p>
+                          <p className="text-xs text-[#b1afc5]">
+                            {app.studentEmail}
+                          </p>
+                        </td>
+                        <td className="px-6 py-4 text-[#b1afc5]">
+                          {app.university}
+                        </td>
+                        <td className="px-6 py-4 font-medium text-white">
+                          {app.jobTitle}
+                        </td>
+                        <td className="px-6 py-4 text-[#b1afc5]">
+                          {app.company}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${getStatusBadgeClass(
+                              app.status,
+                            )}`}
+                          >
+                            {app.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right text-xs text-[#b1afc5]">
+                          {app.appliedDate || "—"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {activeTab === "users" && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-left text-sm">

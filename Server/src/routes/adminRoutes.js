@@ -1,9 +1,13 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
 import Profile from '../models/Profile.js'
+import Student from '../models/Student.js'
+import Employer from '../models/Employer.js'
+import Admin from '../models/Admin.js'
 import Job from '../models/Job.js'
 import Application from '../models/Application.js'
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js'
+import { syncRoleCollection, syncSupabaseUsersToMongo } from '../utils/syncRoleProfile.js'
 
 const router = Router()
 
@@ -12,21 +16,31 @@ router.use(requireAuth, requireRole('admin'))
 // GET /api/admin/stats — High-level platform stats from MongoDB
 router.get('/stats', async (_req, res, next) => {
   try {
-    const [totalUsers, students, employers, pendingVerifications, totalJobs, openJobs, totalApplications] =
-      await Promise.all([
-        Profile.countDocuments(),
-        Profile.countDocuments({ role: 'student' }),
-        Profile.countDocuments({ role: 'employer' }),
-        Profile.countDocuments({ role: 'employer', isVerified: false }),
-        Job.countDocuments(),
-        Job.countDocuments({ isOpen: true }),
-        Application.countDocuments(),
-      ])
+    const [
+      totalUsers,
+      students,
+      employers,
+      admins,
+      pendingVerifications,
+      totalJobs,
+      openJobs,
+      totalApplications,
+    ] = await Promise.all([
+      Profile.countDocuments(),
+      Student.countDocuments(),
+      Employer.countDocuments(),
+      Admin.countDocuments(),
+      Employer.countDocuments({ isVerified: false }),
+      Job.countDocuments(),
+      Job.countDocuments({ isOpen: true }),
+      Application.countDocuments(),
+    ])
 
     return res.json({
       totalUsers,
       students,
       employers,
+      admins,
       pendingVerifications,
       totalJobs,
       openJobs,
@@ -37,11 +51,43 @@ router.get('/stats', async (_req, res, next) => {
   }
 })
 
-// GET /api/admin/users
-router.get('/users', async (_req, res, next) => {
+// POST /api/admin/sync-users — Explicitly sync Supabase Auth users into MongoDB
+router.post('/sync-users', async (_req, res, next) => {
   try {
+    const result = await syncSupabaseUsersToMongo()
+    return res.json({ message: 'Users synced successfully.', ...result })
+  } catch (err) {
+    return next(err)
+  }
+})
+
+// GET /api/admin/users — Auto-syncs latest Supabase Auth users (best-effort), then returns all
+router.get('/users', async (req, res, next) => {
+  try {
+    if (req.query.sync !== 'false') {
+      try {
+        await syncSupabaseUsersToMongo()
+      } catch (syncErr) {
+        console.warn(`[admin] Supabase user sync warning: ${syncErr.message}`)
+      }
+    }
+
     const users = await Profile.find().sort({ createdAt: -1 }).lean()
     return res.json(users)
+  } catch (err) {
+    return next(err)
+  }
+})
+
+// GET /api/admin/applications — All applications populated with job details
+router.get('/applications', async (_req, res, next) => {
+  try {
+    const applications = await Application.find()
+      .populate('job', 'title company location workMode type isOpen')
+      .sort({ createdAt: -1 })
+      .lean()
+
+    return res.json(applications)
   } catch (err) {
     return next(err)
   }
@@ -82,6 +128,7 @@ router.delete('/jobs/:id', async (req, res, next) => {
     const [deletedApps] = await Promise.all([
       Application.deleteMany({ job: job._id }),
       Profile.updateMany({ savedJobs: job._id }, { $pull: { savedJobs: job._id } }),
+      Student.updateMany({ savedJobs: job._id }, { $pull: { savedJobs: job._id } }),
       Job.deleteOne({ _id: job._id }),
     ])
 
@@ -108,6 +155,7 @@ router.patch('/users/:userId/verify', async (req, res, next) => {
       return res.status(404).json({ message: 'User profile not found.' })
     }
 
+    await syncRoleCollection(profile)
     return res.json(profile)
   } catch (err) {
     return next(err)
@@ -128,6 +176,7 @@ router.patch('/users/:userId/active', async (req, res, next) => {
       return res.status(404).json({ message: 'User profile not found.' })
     }
 
+    await syncRoleCollection(profile)
     return res.json(profile)
   } catch (err) {
     return next(err)
