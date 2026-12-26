@@ -1,84 +1,101 @@
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import { apiFetch } from "../../api.js";
 import { useAuth } from "../auth/authState.js";
 
 export default function EmployerDashboard() {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("Applicants");
+  const [jobs, setJobs] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [publishing, setPublishing] = useState(false);
   const [jobForm, setJobForm] = useState({
     title: "",
+    company: currentUser?.organization || "",
     type: "",
     location: "",
     description: "",
     requirements: "",
   });
-  const [jobs, setJobs] = useState([]);
-  const [candidates, setCandidates] = useState([]);
 
-  const getEmployerHeaders = () => ({
+  const authHeaders = {
     "x-user-id": currentUser?.id || "",
     "x-user-email": currentUser?.email || "",
     "x-user-role": "employer",
-  });
+    ...(currentUser?.accessToken ? { Authorization: `Bearer ${currentUser.accessToken}` } : {}),
+  };
 
   useEffect(() => {
-    if (!currentUser?.id) return undefined;
+    if (!currentUser?.id) return;
+
     let active = true;
-    const headers = getEmployerHeaders();
+    setLoading(true);
+    setError("");
 
-    apiFetch("/employer/jobs", { headers })
-      .then(async (jobsData) => {
-        if (!active) return;
-        const jobList = Array.isArray(jobsData) ? jobsData : [];
-
-        const applicantLists = await Promise.all(
-          jobList.map((j) =>
-            apiFetch(`/employer/jobs/${j._id}/applicants`, { headers }).catch(
-              () => [],
-            ),
-          ),
-        );
+    apiFetch("/employer/jobs", { headers: authHeaders })
+      .then(async (ownedJobs) => {
         if (!active) return;
 
-        const mappedJobs = jobList.map((j, idx) => ({
-          id: j._id,
-          title: j.title,
-          type: j.type || "Internship",
-          applications: Array.isArray(applicantLists[idx])
-            ? applicantLists[idx].length
-            : 0,
-          status: j.isOpen === false ? "Closed" : "Active",
+        const normalizedJobs = ownedJobs.map((job) => ({
+          ...job,
+          id: job._id || job.id,
+          type: job.type || "Internship",
+          applications: 0,
+          status: job.isOpen ? "Active" : "Closed",
         }));
+        setJobs(normalizedJobs);
 
-        const mappedCandidates = applicantLists.flatMap((list, idx) =>
-          (Array.isArray(list) ? list : []).map((app) => ({
-            id: app._id,
-            jobId: jobList[idx]?._id,
-            jobTitle: jobList[idx]?.title || "",
-            name: app.studentName || app.studentEmail,
-            university: app.university || "—",
-            match: "—",
-            status: app.status
-              ? app.status.charAt(0).toUpperCase() +
-                app.status.slice(1).toLowerCase()
-              : "Pending",
+        const applicantGroups = await Promise.all(
+          normalizedJobs.map(async (job) => {
+            try {
+              const applicants = await apiFetch(
+                `/employer/jobs/${job.id}/applicants`,
+                { headers: authHeaders },
+              );
+              return applicants.map((applicant) => ({
+                ...applicant,
+                id: applicant._id || applicant.id,
+                name: applicant.studentName || applicant.studentEmail || "Unknown candidate",
+                university: applicant.university || "Not provided",
+                match: `${applicant.skillMatch || 0}%`,
+                status:
+                  applicant.status === "shortlisted"
+                    ? "Shortlisted"
+                    : applicant.status === "rejected"
+                      ? "Rejected"
+                      : "Pending",
+                jobTitle: job.title,
+              }));
+            } catch {
+              return [];
+            }
+          }),
+        );
+
+        if (!active) return;
+        const allApplicants = applicantGroups.flat();
+        setCandidates(allApplicants);
+        setJobs((previousJobs) =>
+          previousJobs.map((job) => ({
+            ...job,
+            applications: allApplicants.filter(
+              (candidate) => String(candidate.job) === String(job.id),
+            ).length,
           })),
         );
-
-        setJobs(mappedJobs);
-        setCandidates(mappedCandidates);
       })
-      .catch((err) => {
-        if (!active) return;
-        toast.error(err.message || "Unable to load employer dashboard data.");
+      .catch((loadError) => {
+        if (active) setError(loadError.message || "Unable to load employer data.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [currentUser]);
-
+  }, [currentUser?.id]);
   const handleExportApplicants = () => {
     const headers = ["Candidate", "University", "Skill Match", "Status"];
 
@@ -108,89 +125,92 @@ export default function EmployerDashboard() {
 
     URL.revokeObjectURL(url);
   };
-
   const handlePublishJob = async (e) => {
     e.preventDefault();
 
     if (
       !jobForm.title.trim() ||
+      !jobForm.company.trim() ||
       !jobForm.type ||
       !jobForm.location.trim() ||
       !jobForm.description.trim() ||
       !jobForm.requirements.trim()
     ) {
-      toast.error("Please complete all fields.");
+      alert("Please complete all fields.");
       return;
     }
 
+    setPublishing(true);
+    setError("");
+
     try {
+      const skills = jobForm.requirements
+        .split(",")
+        .map((skill) => skill.trim())
+        .filter(Boolean);
       const created = await apiFetch("/employer/jobs", {
         method: "POST",
-        headers: getEmployerHeaders(),
+        headers: authHeaders,
         body: {
-          title: jobForm.title.trim(),
-          company:
-            currentUser?.organization ||
-            currentUser?.name ||
-            currentUser?.email ||
-            "Employer",
+          title: jobForm.title,
+          company: jobForm.company,
+          location: jobForm.location,
           type: jobForm.type,
-          location: jobForm.location.trim(),
-          description: jobForm.description.trim(),
-          skills: jobForm.requirements
-            .split(",")
-            .map((s) => s.trim())
+          description: jobForm.description,
+          responsibilities: jobForm.requirements
+            .split("\n")
+            .map((item) => item.trim())
             .filter(Boolean),
+          skills,
           isOpen: true,
         },
       });
 
       setJobs((previousJobs) => [
         {
-          id: created._id,
-          title: created.title,
-          type: created.type,
+          ...created,
+          id: created._id || created.id,
+          type: created.type || jobForm.type,
           applications: 0,
           status: "Active",
         },
         ...previousJobs,
       ]);
-
       setJobForm({
         title: "",
+        company: currentUser?.organization || "",
         type: "",
         location: "",
         description: "",
         requirements: "",
       });
-
-      toast.success("Job published to database!");
       setActiveTab("My Listings");
-    } catch (err) {
-      toast.error(err.message || "Failed to publish job.");
+    } catch (publishError) {
+      setError(publishError.message || "Unable to publish the opportunity.");
+    } finally {
+      setPublishing(false);
     }
   };
-
-  const updateCandidateStatus = async (candidateId, newStatus) => {
-    const apiStatus = String(newStatus || "").toLowerCase();
+  const updateCandidateStatus = async (candidateId, status) => {
+    const apiStatus = status === "Accepted" ? "shortlisted" : "rejected";
     try {
-      if (apiStatus === "shortlisted" || apiStatus === "rejected") {
-        await apiFetch(`/employer/applications/${candidateId}/status`, {
-          method: "PATCH",
-          headers: getEmployerHeaders(),
-          body: { status: apiStatus },
-        });
-      }
+      await apiFetch(`/employer/applications/${candidateId}/status`, {
+        method: "PATCH",
+        headers: authHeaders,
+        body: { status: apiStatus },
+      });
       setCandidates((previousCandidates) =>
         previousCandidates.map((candidate) =>
           candidate.id === candidateId
-            ? { ...candidate, status: newStatus }
+            ? {
+                ...candidate,
+                status: status === "Accepted" ? "Shortlisted" : "Rejected",
+              }
             : candidate,
         ),
       );
-      toast.success(`Applicant marked as ${newStatus}.`);
-    } catch (err) {
-      toast.error(err.message || "Failed to update applicant status.");
+    } catch (updateError) {
+      setError(updateError.message || "Unable to update applicant status.");
     }
   };
   return (
@@ -269,6 +289,14 @@ export default function EmployerDashboard() {
             <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
           </div>
         </section>
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+        {loading && (
+          <div className="mb-6 text-sm text-gray-400">Loading database records...</div>
+        )}
         {/* Dashboard Tabs */}
         <div className="mb-6 flex items-center gap-6 border-b border-white/10">
           {["Applicants", "My Listings", "Post New Job"].map((tab) => (
@@ -320,8 +348,14 @@ export default function EmployerDashboard() {
                 </thead>
 
                 <tbody className="divide-y divide-white/5">
-                  {candidates.map((candidate) => (
-                    <tr key={candidate.title} className="hover:bg-white/[0.02]">
+                  {candidates.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="px-5 py-10 text-center text-gray-400">
+                        No applicants have been received yet.
+                      </td>
+                    </tr>
+                  ) : candidates.map((candidate) => (
+                    <tr key={candidate.id} className="hover:bg-white/[0.02]">
                       <td className="px-5 py-4 font-medium text-white">
                         {candidate.name}
                       </td>
@@ -335,12 +369,18 @@ export default function EmployerDashboard() {
                       </td>
 
                       <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          className="text-violet-400 hover:text-violet-300"
-                        >
-                          View CV
-                        </button>
+                        {candidate.signedCvUrl ? (
+                          <a
+                            href={`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}${candidate.signedCvUrl.replace("/api/", "/")}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-violet-400 hover:text-violet-300"
+                          >
+                            View CV
+                          </a>
+                        ) : (
+                          <span className="text-gray-500">No CV</span>
+                        )}
                       </td>
 
                       <td className="px-5 py-4">
@@ -470,6 +510,21 @@ export default function EmployerDashboard() {
                 />
               </div>
 
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Company
+                </label>
+                <input
+                  type="text"
+                  value={jobForm.company}
+                  onChange={(e) =>
+                    setJobForm({ ...jobForm, company: e.target.value })
+                  }
+                  placeholder="Enter company name"
+                  className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
+                />
+              </div>
+
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-300">
@@ -538,9 +593,10 @@ export default function EmployerDashboard() {
 
               <button
                 type="submit"
-                className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
+                disabled={publishing}
+                className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Publish Opportunity
+                {publishing ? "Publishing..." : "Publish Opportunity"}
               </button>
             </form>
           </section>

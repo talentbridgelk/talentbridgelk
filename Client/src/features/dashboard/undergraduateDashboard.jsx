@@ -1,65 +1,90 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../api.js";
 import { useAuth } from "../auth/authState.js";
-
-function getStatusBadgeClass(status) {
-  const s = String(status || "").toLowerCase();
-  if (s === "shortlisted") {
-    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
-  }
-  if (s === "rejected") {
-    return "border-rose-500/30 bg-rose-500/10 text-rose-300";
-  }
-  return "border-amber-500/30 bg-amber-500/10 text-amber-300";
-}
 
 export default function UndergraduateDashboard() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("Applications");
-
   const [applications, setApplications] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
-  const [missingSkills, setMissingSkills] = useState([]);
+  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const userId = currentUser?.id;
-    if (!userId) {
-      setLoading(false);
-      return undefined;
-    }
-
-    const headers = {
-      "x-user-id": userId,
+  const authHeaders = useMemo(
+    () => ({
+      "x-user-id": currentUser?.id || "",
       "x-user-email": currentUser?.email || "",
       "x-user-role": "student",
-    };
+      ...(currentUser?.accessToken ? { Authorization: `Bearer ${currentUser.accessToken}` } : {}),
+    }),
+    [currentUser],
+  );
+
+  useEffect(() => {
+    if (!currentUser?.id) {
+      setLoading(false);
+      return;
+    }
 
     let active = true;
     setLoading(true);
     setError("");
 
     Promise.all([
-      apiFetch("/applications/me", { headers }),
-      apiFetch("/profile/saved", { headers }),
-      apiFetch("/roadmap/summary/all", { headers }),
+      apiFetch("/applications/me", { headers: authHeaders }),
+      apiFetch("/profile/saved", { headers: authHeaders }),
+      apiFetch("/profile/me", { headers: authHeaders }).catch(() => null),
     ])
-      .then(([appsData, savedData, roadmapData]) => {
+      .then(([applicationData, savedData, profileData]) => {
         if (!active) return;
-        setApplications(Array.isArray(appsData) ? appsData : []);
-        setSavedJobs(Array.isArray(savedData) ? savedData : []);
-        setMissingSkills(
-          Array.isArray(roadmapData?.missingSkills)
-            ? roadmapData.missingSkills
-            : [],
+        const normalizedApplications = applicationData.map((application) => {
+          const job = application.job || {};
+          const candidateSkills = profileData?.skills || [];
+          const requiredSkills = job.skills || [];
+          const matches = requiredSkills.filter((skill) =>
+            candidateSkills.some(
+              (candidateSkill) =>
+                String(candidateSkill).toLowerCase() === String(skill).toLowerCase(),
+            ),
+          ).length;
+          const skillMatch = requiredSkills.length
+            ? Math.round((matches / requiredSkills.length) * 100)
+            : 0;
+          const status =
+            application.status === "shortlisted"
+              ? "Shortlisted"
+              : application.status === "rejected"
+                ? "Rejected"
+                : "Pending";
+
+          return {
+            id: application._id || application.id,
+            jobId: job._id || job.id,
+            opportunity: job.title || "Unknown opportunity",
+            company: job.company || "Unknown company",
+            location: job.location || "Location not specified",
+            skillMatch: `${skillMatch}%`,
+            appliedDate: application.createdAt
+              ? new Date(application.createdAt).toLocaleDateString()
+              : "Unknown",
+            status,
+          };
+        });
+
+        setApplications(normalizedApplications);
+        setSavedJobs(
+          savedData.map((job) => ({
+            ...job,
+            id: job._id || job.id,
+          })),
         );
+        setProfile(profileData);
       })
-      .catch((err) => {
-        if (!active) return;
-        setError(err.message || "Unable to load dashboard data.");
+      .catch((loadError) => {
+        if (active) setError(loadError.message || "Unable to load dashboard data.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -68,43 +93,7 @@ export default function UndergraduateDashboard() {
     return () => {
       active = false;
     };
-  }, [currentUser]);
-
-  const shortlistedCount = applications.filter(
-    (app) => String(app.status || "").toLowerCase() === "shortlisted",
-  ).length;
-
-  const dashboardStats = [
-    {
-      label: "Total Applications",
-      value: applications.length,
-      icon: "send",
-      color: "purple",
-    },
-    {
-      label: "Shortlisted",
-      value: shortlistedCount,
-      icon: "circle-check",
-      color: "green",
-    },
-    {
-      label: "Saved Jobs",
-      value: savedJobs.length,
-      icon: "bookmark",
-      color: "gray",
-    },
-    {
-      label: "Missing Skills",
-      value: missingSkills.length,
-      icon: "zap",
-      color: "purple",
-    },
-  ];
-
-  const displayName =
-    currentUser?.name?.split(" ")[0] ||
-    currentUser?.email?.split("@")[0] ||
-    "there";
+  }, [currentUser?.id, authHeaders]);
 
   return (
     <div className="min-h-screen bg-[#0b0b14] text-white">
@@ -113,21 +102,18 @@ export default function UndergraduateDashboard() {
         <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Welcome back, {displayName}
+              Welcome back, {profile?.name || currentUser?.name || "Student"}
             </h1>
 
             <p className="mt-2 text-sm text-gray-400">
               Track your internship applications, saved roles, and demand-ranked
-              missing skills live from MongoDB.
+              missing skills.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => navigate("/roadmap")}
-              className="rounded-xl border border-white/10 bg-[#171725] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10"
-            >
-              ✎ Explore Roadmap
+            <button className="rounded-xl border border-white/10 bg-[#171725] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10">
+              ✎ Edit skills & CV
             </button>
 
             <button
@@ -140,14 +126,42 @@ export default function UndergraduateDashboard() {
         </section>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
           </div>
+        )}
+        {loading && (
+          <div className="mb-6 text-sm text-gray-400">Loading database records...</div>
         )}
 
         {/* Dashboard Statistics */}
         <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {dashboardStats.map((stat) => (
+          {[
+            {
+              label: "Applications sent",
+              value: applications.length,
+              icon: "send",
+              color: "purple",
+            },
+            {
+              label: "Shortlisted",
+              value: applications.filter((application) => application.status === "Shortlisted").length,
+              icon: "circle-check",
+              color: "green",
+            },
+            {
+              label: "Saved opportunities",
+              value: savedJobs.length,
+              icon: "bookmark",
+              color: "gray",
+            },
+            {
+              label: "Profile skills",
+              value: profile?.skills?.length || 0,
+              icon: "zap",
+              color: "purple",
+            },
+          ].map((stat) => (
             <div
               key={stat.label}
               className="rounded-2xl border border-white/10 bg-[#141421] p-6"
@@ -182,7 +196,7 @@ export default function UndergraduateDashboard() {
                       : "text-white"
                 }`}
               >
-                {loading ? "…" : stat.value}
+                {stat.value}
               </h2>
             </div>
           ))}
@@ -194,7 +208,7 @@ export default function UndergraduateDashboard() {
             {[
               { label: "Applications", count: applications.length },
               { label: "Saved Jobs", count: savedJobs.length },
-              { label: "Demand Roadmap", count: missingSkills.length },
+              { label: "Demand Roadmap", count: null },
             ].map((tab) => (
               <button
                 key={tab.label}
@@ -205,7 +219,8 @@ export default function UndergraduateDashboard() {
                     : "text-gray-400 hover:text-white"
                 }`}
               >
-                {tab.label} ({tab.count})
+                {tab.label}
+                {tab.count !== null && ` (${tab.count})`}
               </button>
             ))}
           </div>
@@ -229,6 +244,7 @@ export default function UndergraduateDashboard() {
                   <tr>
                     <th className="px-6 py-4">Opportunity</th>
                     <th className="px-6 py-4">Company</th>
+                    <th className="px-6 py-4">Skill Match</th>
                     <th className="px-6 py-4">Applied</th>
                     <th className="px-6 py-4">Status</th>
                     <th className="px-6 py-4 text-right">Action</th>
@@ -236,66 +252,58 @@ export default function UndergraduateDashboard() {
                 </thead>
 
                 <tbody className="divide-y divide-white/10">
-                  {loading ? (
+                  {applications.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-10 text-center text-gray-400">
-                        Loading applications...
+                      <td colSpan="6" className="px-6 py-10 text-center text-gray-400">
+                        You have not submitted any applications yet.
                       </td>
                     </tr>
-                  ) : applications.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-6 py-10 text-center text-gray-400">
-                        You haven&apos;t applied to any opportunities yet.
+                  ) : applications.map((application) => (
+                    <tr
+                      key={application.id}
+                      className="transition hover:bg-white/[0.02]"
+                    >
+                      <td className="px-6 py-5 font-medium text-white">
+                        {application.opportunity}
+                      </td>
+
+                      <td className="px-6 py-5 text-gray-400">
+                        {application.company} · {application.location}
+                      </td>
+
+                      <td className="px-6 py-5 font-semibold text-purple-300">
+                        {application.skillMatch}
+                      </td>
+
+                      <td className="px-6 py-5 text-gray-400">
+                        {application.appliedDate}
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            application.status === "Shortlisted"
+                              ? "bg-emerald-500/10 text-emerald-400"
+                              : application.status === "Rejected"
+                                ? "bg-red-500/10 text-red-400"
+                                : "bg-amber-500/10 text-amber-400"
+                          }`}
+                        >
+                          {application.status}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => application.jobId && navigate(`/jobs/${application.jobId}`)}
+                          className="font-medium text-purple-400 transition hover:text-purple-300"
+                        >
+                          View job
+                        </button>
                       </td>
                     </tr>
-                  ) : (
-                    applications.map((application) => (
-                      <tr
-                        key={application._id}
-                        className="transition hover:bg-white/[0.02]"
-                      >
-                        <td className="px-6 py-5 font-medium text-white">
-                          {application.job?.title || "Opportunity"}
-                        </td>
-
-                        <td className="px-6 py-5 text-gray-400">
-                          {application.job?.company || "—"} ·{" "}
-                          {application.job?.location || "Remote"}
-                        </td>
-
-                        <td className="px-6 py-5 text-gray-400">
-                          {application.createdAt
-                            ? application.createdAt.slice(0, 10)
-                            : "—"}
-                        </td>
-
-                        <td className="px-6 py-5">
-                          <span
-                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${getStatusBadgeClass(
-                              application.status,
-                            )}`}
-                          >
-                            {application.status}
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-5 text-right">
-                          {application.job?._id ? (
-                            <button
-                              onClick={() =>
-                                navigate(`/jobs/${application.job._id}`)
-                              }
-                              className="font-medium text-purple-400 transition hover:text-purple-300"
-                            >
-                              View Job
-                            </button>
-                          ) : (
-                            <span className="text-gray-500">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -310,37 +318,37 @@ export default function UndergraduateDashboard() {
                 Saved Opportunities
               </h2>
               <p className="mt-1 text-sm text-gray-400">
-                Opportunities you&apos;ve saved for later.
+                Opportunities you've saved for later.
               </p>
             </div>
 
             <div className="divide-y divide-white/10">
               {savedJobs.length === 0 ? (
-                <p className="p-8 text-center text-sm text-gray-400">
-                  No saved jobs yet. Bookmark opportunities from Jobs &amp; Interns.
-                </p>
-              ) : (
-                savedJobs.map((job) => (
-                  <div
-                    key={job._id || job.id}
-                    className="flex flex-col justify-between gap-4 p-6 transition hover:bg-white/[0.02] sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <h3 className="font-semibold text-white">{job.title}</h3>
-                      <p className="mt-1 text-sm text-gray-400">
-                        {job.company} · {job.location || "Remote"}
-                      </p>
-                    </div>
+                <div className="p-6 text-center text-sm text-gray-400">
+                  No saved opportunities yet.
+                </div>
+              ) : savedJobs.map((job) => (
+                <div
+                  key={job.id}
+                  className="flex flex-col justify-between gap-4 p-6 transition hover:bg-white/[0.02] sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <h3 className="font-semibold text-white">{job.title}</h3>
 
-                    <button
-                      onClick={() => navigate(`/jobs/${job._id || job.id}`)}
-                      className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10"
-                    >
-                      View Opportunity
-                    </button>
+                    <p className="mt-1 text-sm text-gray-400">
+                      {job.company} · {job.location}
+                    </p>
                   </div>
-                ))
-              )}
+
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/jobs/${job.id}`)}
+                    className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10"
+                  >
+                    View Opportunity
+                  </button>
+                </div>
+              ))}
             </div>
           </section>
         )}
@@ -349,45 +357,22 @@ export default function UndergraduateDashboard() {
         {activeTab === "Demand Roadmap" && (
           <section className="rounded-2xl border border-white/10 bg-[#141421] p-6">
             <h2 className="text-lg font-semibold text-white">Demand Roadmap</h2>
+
             <p className="mt-2 text-sm text-gray-400">
-              Missing skills ranked by how many open jobs currently require them.
+              Improve your skills based on the current demand for your target
+              career opportunities.
             </p>
 
-            {missingSkills.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-purple-500/20 bg-purple-500/5 p-5 text-sm text-gray-300">
-                No skill gaps found across current open jobs!
-              </div>
-            ) : (
-              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {missingSkills.map((item) => (
-                  <div
-                    key={item.skill}
-                    className="rounded-xl border border-white/10 bg-[#0d0c15] p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-semibold text-white">{item.skill}</h3>
-                      <span className="rounded-full bg-purple-500/15 px-2.5 py-0.5 text-xs font-medium text-purple-300">
-                        {item.demandCount} job{item.demandCount === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                    {item.resource?.url ? (
-                      <a
-                        href={item.resource.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-3 inline-block text-xs font-medium text-purple-400 hover:text-purple-300"
-                      >
-                        {item.resource.title || "Open learning resource"} ↗
-                      </a>
-                    ) : (
-                      <p className="mt-3 text-xs text-gray-500">
-                        Learning resource coming soon
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="mt-6 rounded-xl border border-purple-500/20 bg-purple-500/5 p-5">
+              <h3 className="font-medium text-purple-300">
+                Your Skill Development
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-gray-400">
+                Your personalized demand roadmap will help you identify missing
+                skills and focus on the technologies employers are looking for.
+              </p>
+            </div>
           </section>
         )}
       </main>

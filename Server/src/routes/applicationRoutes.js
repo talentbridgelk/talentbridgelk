@@ -31,6 +31,8 @@ router.post('/', requireAuth, requireRole('student'), async (req, res, next) => 
       job: job._id,
       studentId: req.user.id,
       studentEmail: profile.email || req.user.email,
+      studentName: profile.name || '',
+      university: profile.university || '',
       resumePath: profile.cvPath,
       status: 'pending',
     })
