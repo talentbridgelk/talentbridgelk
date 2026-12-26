@@ -32,6 +32,7 @@ const jobSchema = new mongoose.Schema(
       set: normalizeSkills,
     },
     isOpen: { type: Boolean, default: true },
+    moderationReason: { type: String, trim: true, default: '' },
     // Owner's userId (UUID from Supabase Auth later, or dev header for now)
     postedBy: { type: String, required: true, trim: true },
   },

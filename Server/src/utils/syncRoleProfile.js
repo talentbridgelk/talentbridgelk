@@ -148,11 +148,5 @@ export async function syncSupabaseUsersToMongo() {
     synced += 1
   }
 
-  // Also ensure any existing seeded/local profiles are mirrored to role collections
-  const allProfiles = await Profile.find().lean()
-  for (const p of allProfiles) {
-    await syncRoleCollection(p)
-  }
-
-  return { synced, totalProfiles: allProfiles.length }
+  return { synced }
 }

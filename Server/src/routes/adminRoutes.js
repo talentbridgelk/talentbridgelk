@@ -61,18 +61,22 @@ router.post('/sync-users', async (_req, res, next) => {
   }
 })
 
-// GET /api/admin/users — Auto-syncs latest Supabase Auth users (best-effort), then returns all
+let lastBackgroundSyncAt = 0
+const SYNC_COOLDOWN_MS = 60 * 1000
+
+// GET /api/admin/users — Returns MongoDB users immediately; syncs Supabase in the background
 router.get('/users', async (req, res, next) => {
   try {
-    if (req.query.sync !== 'false') {
-      try {
-        await syncSupabaseUsersToMongo()
-      } catch (syncErr) {
-        console.warn(`[admin] Supabase user sync warning: ${syncErr.message}`)
-      }
+    const users = await Profile.find().sort({ createdAt: -1 }).lean()
+
+    const now = Date.now()
+    if (req.query.sync !== 'false' && now - lastBackgroundSyncAt > SYNC_COOLDOWN_MS) {
+      lastBackgroundSyncAt = now
+      syncSupabaseUsersToMongo().catch((syncErr) => {
+        console.warn(`[admin] Background Supabase user sync warning: ${syncErr.message}`)
+      })
     }
 
-    const users = await Profile.find().sort({ createdAt: -1 }).lean()
     return res.json(users)
   } catch (err) {
     return next(err)
@@ -113,6 +117,32 @@ router.get('/jobs', async (_req, res, next) => {
   }
 })
 
+// PATCH /api/admin/jobs/:id/status — Remove (hide) or restore a job listing
+router.patch('/jobs/:id/status', async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Job not found.' })
+    }
+
+    const isOpen = Boolean(req.body.isOpen)
+    const moderationReason = String(req.body.moderationReason || '').trim()
+
+    const job = await Job.findByIdAndUpdate(
+      req.params.id,
+      { $set: { isOpen, moderationReason: isOpen ? '' : moderationReason } },
+      { new: true }
+    ).lean()
+
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found.' })
+    }
+
+    return res.json(job)
+  } catch (err) {
+    return next(err)
+  }
+})
+
 // DELETE /api/admin/jobs/:id — Delete any job with cascading cleanup (AT27, AT30)
 router.delete('/jobs/:id', async (req, res, next) => {
   try {
@@ -141,13 +171,28 @@ router.delete('/jobs/:id', async (req, res, next) => {
   }
 })
 
-// PATCH /api/admin/users/:userId/verify — Verify or unverify an employer
+// PATCH /api/admin/users/:userId/verify — Verify, reject, or mark an employer pending
 router.patch('/users/:userId/verify', async (req, res, next) => {
   try {
     const isVerified = req.body.isVerified !== undefined ? Boolean(req.body.isVerified) : true
+    const verificationStatus = ['Pending', 'Verified', 'Rejected'].includes(
+      req.body.verificationStatus
+    )
+      ? req.body.verificationStatus
+      : isVerified
+        ? 'Verified'
+        : 'Rejected'
+    const decisionReason = String(req.body.decisionReason || '').trim()
+
     const profile = await Profile.findOneAndUpdate(
       { userId: req.params.userId },
-      { $set: { isVerified } },
+      {
+        $set: {
+          isVerified: verificationStatus === 'Verified',
+          verificationStatus,
+          decisionReason: verificationStatus === 'Verified' ? '' : decisionReason,
+        },
+      },
       { new: true }
     ).lean()
 
@@ -162,13 +207,20 @@ router.patch('/users/:userId/verify', async (req, res, next) => {
   }
 })
 
-// PATCH /api/admin/users/:userId/active — Activate or deactivate a user
+// PATCH /api/admin/users/:userId/active — Activate or suspend a user
 router.patch('/users/:userId/active', async (req, res, next) => {
   try {
     const isActive = req.body.isActive !== undefined ? Boolean(req.body.isActive) : false
+    const suspensionReason = String(req.body.suspensionReason || '').trim()
+
     const profile = await Profile.findOneAndUpdate(
       { userId: req.params.userId },
-      { $set: { isActive } },
+      {
+        $set: {
+          isActive,
+          suspensionReason: isActive ? '' : suspensionReason,
+        },
+      },
       { new: true }
     ).lean()
 
