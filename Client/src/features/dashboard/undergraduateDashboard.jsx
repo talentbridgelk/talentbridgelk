@@ -148,6 +148,41 @@ export default function UndergraduateDashboard() {
             </div>
           </section>
         )}
+
+        {/* Saved Jobs Section */}
+        {activeTab === "Saved Jobs" && (
+          <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#141421]">
+            <div className="border-b border-white/10 p-6">
+              <h2 className="text-lg font-semibold text-white">
+                Saved Opportunities
+              </h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Opportunities you've saved for later.
+              </p>
+            </div>
+
+            <div className="divide-y divide-white/10">
+              {savedJobs.map((job) => (
+                <div
+                  key={job.id}
+                  className="flex flex-col justify-between gap-4 p-6 transition hover:bg-white/[0.02] sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <h3 className="font-semibold text-white">{job.title}</h3>
+
+                    <p className="mt-1 text-sm text-gray-400">
+                      {job.company} · {job.location}
+                    </p>
+                  </div>
+
+                  <button className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10">
+                    View Opportunity
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
