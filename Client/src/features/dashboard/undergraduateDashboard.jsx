@@ -94,13 +94,14 @@ export default function UndergraduateDashboard() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
+                <thead className="bg-white/[0.03] text-xs text-gray-400">
                   <tr>
                     <th className="px-6 py-4">Opportunity</th>
+                    <th className="px-6 py-4">Company</th>
                     <th className="px-6 py-4">Skill Match</th>
-                    <th className="px-6 py-4">Applied Date</th>
+                    <th className="px-6 py-4">Applied</th>
                     <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4">Action</th>
+                    <th className="px-6 py-4 text-right">Action</th>
                   </tr>
                 </thead>
 
@@ -110,16 +111,15 @@ export default function UndergraduateDashboard() {
                       key={application.id}
                       className="transition hover:bg-white/[0.02]"
                     >
-                      <td className="px-6 py-5">
-                        <p className="font-medium text-white">
-                          {application.opportunity}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-400">
-                          {application.company} · {application.location}
-                        </p>
+                      <td className="px-6 py-5 font-medium text-white">
+                        {application.opportunity}
                       </td>
 
-                      <td className="px-6 py-5 text-gray-300">
+                      <td className="px-6 py-5 text-gray-400">
+                        {application.company} · {application.location}
+                      </td>
+
+                      <td className="px-6 py-5 font-semibold text-purple-300">
                         {application.skillMatch}
                       </td>
 
@@ -128,20 +128,10 @@ export default function UndergraduateDashboard() {
                       </td>
 
                       <td className="px-6 py-5">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-medium ${
-                            application.status === "Shortlisted"
-                              ? "bg-green-500/10 text-green-400"
-                              : application.status === "Rejected"
-                                ? "bg-red-500/10 text-red-400"
-                                : "bg-yellow-500/10 text-yellow-400"
-                          }`}
-                        >
-                          {application.status}
-                        </span>
+                        {/* Keep your existing status badge here */}
                       </td>
 
-                      <td className="px-6 py-5">
+                      <td className="px-6 py-5 text-right">
                         <button className="font-medium text-purple-400 transition hover:text-purple-300">
                           {application.action}
                         </button>
