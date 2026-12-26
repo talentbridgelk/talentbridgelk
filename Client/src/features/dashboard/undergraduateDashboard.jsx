@@ -1,10 +1,99 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { dashboardStats, applications, savedJobs } from "./dashboardData";
+import { apiFetch } from "../../api.js";
+import { useAuth } from "../auth/authState.js";
 
 export default function UndergraduateDashboard() {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("Applications");
+  const [applications, setApplications] = useState([]);
+  const [savedJobs, setSavedJobs] = useState([]);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const authHeaders = useMemo(
+    () => ({
+      "x-user-id": currentUser?.id || "",
+      "x-user-email": currentUser?.email || "",
+      "x-user-role": "student",
+      ...(currentUser?.accessToken ? { Authorization: `Bearer ${currentUser.accessToken}` } : {}),
+    }),
+    [currentUser],
+  );
+
+  useEffect(() => {
+    if (!currentUser?.id) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    setLoading(true);
+    setError("");
+
+    Promise.all([
+      apiFetch("/applications/me", { headers: authHeaders }),
+      apiFetch("/profile/saved", { headers: authHeaders }),
+      apiFetch("/profile/me", { headers: authHeaders }).catch(() => null),
+    ])
+      .then(([applicationData, savedData, profileData]) => {
+        if (!active) return;
+        const normalizedApplications = applicationData.map((application) => {
+          const job = application.job || {};
+          const candidateSkills = profileData?.skills || [];
+          const requiredSkills = job.skills || [];
+          const matches = requiredSkills.filter((skill) =>
+            candidateSkills.some(
+              (candidateSkill) =>
+                String(candidateSkill).toLowerCase() === String(skill).toLowerCase(),
+            ),
+          ).length;
+          const skillMatch = requiredSkills.length
+            ? Math.round((matches / requiredSkills.length) * 100)
+            : 0;
+          const status =
+            application.status === "shortlisted"
+              ? "Shortlisted"
+              : application.status === "rejected"
+                ? "Rejected"
+                : "Pending";
+
+          return {
+            id: application._id || application.id,
+            jobId: job._id || job.id,
+            opportunity: job.title || "Unknown opportunity",
+            company: job.company || "Unknown company",
+            location: job.location || "Location not specified",
+            skillMatch: `${skillMatch}%`,
+            appliedDate: application.createdAt
+              ? new Date(application.createdAt).toLocaleDateString()
+              : "Unknown",
+            status,
+          };
+        });
+
+        setApplications(normalizedApplications);
+        setSavedJobs(
+          savedData.map((job) => ({
+            ...job,
+            id: job._id || job.id,
+          })),
+        );
+        setProfile(profileData);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message || "Unable to load dashboard data.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id, authHeaders]);
 
   return (
     <div className="min-h-screen bg-[#0b0b14] text-white">
@@ -13,7 +102,7 @@ export default function UndergraduateDashboard() {
         <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Welcome back, Kasun
+              Welcome back, {profile?.name || currentUser?.name || "Student"}
             </h1>
 
             <p className="mt-2 text-sm text-gray-400">
@@ -36,9 +125,43 @@ export default function UndergraduateDashboard() {
           </div>
         </section>
 
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+        {loading && (
+          <div className="mb-6 text-sm text-gray-400">Loading database records...</div>
+        )}
+
         {/* Dashboard Statistics */}
         <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {dashboardStats.map((stat) => (
+          {[
+            {
+              label: "Applications sent",
+              value: applications.length,
+              icon: "send",
+              color: "purple",
+            },
+            {
+              label: "Shortlisted",
+              value: applications.filter((application) => application.status === "Shortlisted").length,
+              icon: "circle-check",
+              color: "green",
+            },
+            {
+              label: "Saved opportunities",
+              value: savedJobs.length,
+              icon: "bookmark",
+              color: "gray",
+            },
+            {
+              label: "Profile skills",
+              value: profile?.skills?.length || 0,
+              icon: "zap",
+              color: "purple",
+            },
+          ].map((stat) => (
             <div
               key={stat.label}
               className="rounded-2xl border border-white/10 bg-[#141421] p-6"
@@ -129,7 +252,13 @@ export default function UndergraduateDashboard() {
                 </thead>
 
                 <tbody className="divide-y divide-white/10">
-                  {applications.map((application) => (
+                  {applications.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="px-6 py-10 text-center text-gray-400">
+                        You have not submitted any applications yet.
+                      </td>
+                    </tr>
+                  ) : applications.map((application) => (
                     <tr
                       key={application.id}
                       className="transition hover:bg-white/[0.02]"
@@ -151,12 +280,26 @@ export default function UndergraduateDashboard() {
                       </td>
 
                       <td className="px-6 py-5">
-                        {/* Keep your existing status badge here */}
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            application.status === "Shortlisted"
+                              ? "bg-emerald-500/10 text-emerald-400"
+                              : application.status === "Rejected"
+                                ? "bg-red-500/10 text-red-400"
+                                : "bg-amber-500/10 text-amber-400"
+                          }`}
+                        >
+                          {application.status}
+                        </span>
                       </td>
 
                       <td className="px-6 py-5 text-right">
-                        <button className="font-medium text-purple-400 transition hover:text-purple-300">
-                          {application.action}
+                        <button
+                          type="button"
+                          onClick={() => application.jobId && navigate(`/jobs/${application.jobId}`)}
+                          className="font-medium text-purple-400 transition hover:text-purple-300"
+                        >
+                          View job
                         </button>
                       </td>
                     </tr>
@@ -180,7 +323,11 @@ export default function UndergraduateDashboard() {
             </div>
 
             <div className="divide-y divide-white/10">
-              {savedJobs.map((job) => (
+              {savedJobs.length === 0 ? (
+                <div className="p-6 text-center text-sm text-gray-400">
+                  No saved opportunities yet.
+                </div>
+              ) : savedJobs.map((job) => (
                 <div
                   key={job.id}
                   className="flex flex-col justify-between gap-4 p-6 transition hover:bg-white/[0.02] sm:flex-row sm:items-center"
@@ -193,7 +340,11 @@ export default function UndergraduateDashboard() {
                     </p>
                   </div>
 
-                  <button className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/jobs/${job.id}`)}
+                    className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10"
+                  >
                     View Opportunity
                   </button>
                 </div>
