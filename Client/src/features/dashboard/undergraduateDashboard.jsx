@@ -183,6 +183,29 @@ export default function UndergraduateDashboard() {
             </div>
           </section>
         )}
+
+        {/* Demand Roadmap Section */}
+        {activeTab === "Demand Roadmap" && (
+          <section className="rounded-2xl border border-white/10 bg-[#141421] p-6">
+            <h2 className="text-lg font-semibold text-white">Demand Roadmap</h2>
+
+            <p className="mt-2 text-sm text-gray-400">
+              Improve your skills based on the current demand for your target
+              career opportunities.
+            </p>
+
+            <div className="mt-6 rounded-xl border border-purple-500/20 bg-purple-500/5 p-5">
+              <h3 className="font-medium text-purple-300">
+                Your Skill Development
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-gray-400">
+                Your personalized demand roadmap will help you identify missing
+                skills and focus on the technologies employers are looking for.
+              </p>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
