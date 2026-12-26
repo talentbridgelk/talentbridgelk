@@ -79,6 +79,31 @@ function RequireEmployer({ children }) {
   return children;
 }
 
+function RequireStudent({ children }) {
+  const { isStudent, authLoading } = useAuth();
+  const location = useLocation();
+
+  if (authLoading) {
+    return (
+      <main className="grid min-h-[60vh] place-items-center bg-[#0b0913] text-sm text-slate-400">
+        Verifying session...
+      </main>
+    );
+  }
+
+  if (!isStudent) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ accountType: "student", from: location.pathname }}
+      />
+    );
+  }
+
+  return children;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -134,7 +159,14 @@ export default function App() {
             }
           />
           {/* student Dashboard (accessible only when signed in as student) */}
-          <Route path="/dashboard" element={<UndergraduateDashboard />} />
+          <Route
+            path="/dashboard"
+            element={
+              <RequireStudent>
+                <UndergraduateDashboard />
+              </RequireStudent>
+            }
+          />
         </Routes>
 
         <Footer />

@@ -155,10 +155,29 @@ router.get('/jobs/:id/applicants', async (req, res, next) => {
     }
 
     const applications = await Application.find({ job: job._id }).sort({ createdAt: -1 }).lean()
-    const result = applications.map((app) => ({
-      ...app,
-      signedCvUrl: createSignedCvUrl(app._id, app.resumePath, 300),
-    }))
+    const studentIds = [...new Set(applications.map((app) => app.studentId).filter(Boolean))]
+    const profiles = await Profile.find({ userId: { $in: studentIds } }).lean()
+    const profilesByUserId = new Map(profiles.map((profile) => [profile.userId, profile]))
+
+    const requiredSkills = job.skills || []
+    const result = applications.map((app) => {
+      const profile = profilesByUserId.get(app.studentId)
+      const candidateSkills = profile?.skills || []
+      const matchedSkills = requiredSkills.filter((skill) =>
+        candidateSkills.some((candidateSkill) => candidateSkill.toLowerCase() === skill.toLowerCase())
+      )
+      const skillMatch = requiredSkills.length
+        ? Math.round((matchedSkills.length / requiredSkills.length) * 100)
+        : 0
+
+      return {
+        ...app,
+        studentName: app.studentName || profile?.name || app.studentEmail,
+        university: app.university || profile?.university || '',
+        skillMatch,
+        signedCvUrl: createSignedCvUrl(app._id, app.resumePath, 300),
+      }
+    })
 
     return res.json(result)
   } catch (err) {
