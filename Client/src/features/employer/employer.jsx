@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { apiFetch } from "../../api.js";
 import { useAuth } from "../auth/authState.js";
 
@@ -7,6 +8,7 @@ export default function EmployerDashboard() {
   const [activeTab, setActiveTab] = useState("Applicants");
   const [jobs, setJobs] = useState([]);
   const [candidates, setCandidates] = useState([]);
+  const [employerProfile, setEmployerProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -18,6 +20,13 @@ export default function EmployerDashboard() {
     description: "",
     requirements: "",
   });
+
+  const isEmployerVerified =
+    Boolean(employerProfile?.isVerified) ||
+    employerProfile?.verificationStatus === "Verified";
+  const verificationStatus = isEmployerVerified
+    ? "Verified"
+    : employerProfile?.verificationStatus || "Pending";
 
   const authHeaders = {
     "x-user-id": currentUser?.id || "",
@@ -33,17 +42,32 @@ export default function EmployerDashboard() {
     setLoading(true);
     setError("");
 
-    apiFetch("/employer/jobs", { headers: authHeaders })
-      .then(async (ownedJobs) => {
+    Promise.all([
+      apiFetch("/employer/jobs", { headers: authHeaders }),
+      apiFetch("/profile/me", { headers: authHeaders }).catch(() => null),
+    ])
+      .then(async ([ownedJobs, profileData]) => {
         if (!active) return;
+        setEmployerProfile(profileData);
 
-        const normalizedJobs = ownedJobs.map((job) => ({
-          ...job,
-          id: job._id || job.id,
-          type: job.type || "Internship",
-          applications: 0,
-          status: job.isOpen ? "Active" : "Closed",
-        }));
+        const jobList = Array.isArray(ownedJobs) ? ownedJobs : [];
+        const normalizedJobs = jobList.map((job) => {
+          const reviewStatus = job.reviewStatus || (job.isOpen ? "Approved" : "Pending");
+          const status =
+            reviewStatus === "Approved" && job.isOpen
+              ? "Published"
+              : reviewStatus === "Rejected"
+                ? "Rejected"
+                : "Pending Review";
+          return {
+            ...job,
+            id: job._id || job.id,
+            type: job.type || "Internship",
+            applications: 0,
+            reviewStatus,
+            status,
+          };
+        });
         setJobs(normalizedJobs);
 
         const applicantGroups = await Promise.all(
@@ -128,6 +152,13 @@ export default function EmployerDashboard() {
   const handlePublishJob = async (e) => {
     e.preventDefault();
 
+    if (!isEmployerVerified) {
+      toast.error(
+        "Your employer account must be verified by an admin before posting jobs.",
+      );
+      return;
+    }
+
     if (
       !jobForm.title.trim() ||
       !jobForm.company.trim() ||
@@ -136,7 +167,7 @@ export default function EmployerDashboard() {
       !jobForm.description.trim() ||
       !jobForm.requirements.trim()
     ) {
-      alert("Please complete all fields.");
+      toast.error("Please complete all fields.");
       return;
     }
 
@@ -162,7 +193,6 @@ export default function EmployerDashboard() {
             .map((item) => item.trim())
             .filter(Boolean),
           skills,
-          isOpen: true,
         },
       });
 
@@ -172,7 +202,8 @@ export default function EmployerDashboard() {
           id: created._id || created.id,
           type: created.type || jobForm.type,
           applications: 0,
-          status: "Active",
+          reviewStatus: "Pending",
+          status: "Pending Review",
         },
         ...previousJobs,
       ]);
@@ -184,11 +215,36 @@ export default function EmployerDashboard() {
         description: "",
         requirements: "",
       });
+      toast.success(
+        "Job submitted for admin review. You will see it as Published once approved.",
+      );
       setActiveTab("My Listings");
     } catch (publishError) {
       setError(publishError.message || "Unable to publish the opportunity.");
+      toast.error(publishError.message || "Unable to publish the opportunity.");
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleDeleteJob = async (job) => {
+    const confirmed = window.confirm(
+      `Delete "${job.title}"? This will also remove its applications.`,
+    );
+    if (!confirmed) return;
+
+    try {
+      await apiFetch(`/employer/jobs/${job.id}`, {
+        method: "DELETE",
+        headers: authHeaders,
+      });
+      setJobs((prev) => prev.filter((item) => item.id !== job.id));
+      setCandidates((prev) =>
+        prev.filter((candidate) => String(candidate.job) !== String(job.id)),
+      );
+      toast.success(`Deleted "${job.title}".`);
+    } catch (deleteError) {
+      toast.error(deleteError.message || "Failed to delete job posting.");
     }
   };
   const updateCandidateStatus = async (candidateId, status) => {
@@ -245,9 +301,12 @@ export default function EmployerDashboard() {
               Active Vacancies
             </p>
             <h2 className="mt-3 text-3xl font-bold text-white">
-              {jobs.filter((job) => job.status === "Active").length}
+              {jobs.filter((job) => job.status === "Published").length}
             </h2>
-            <p className="mt-2 text-xs text-emerald-400">Currently published</p>
+            <p className="mt-2 text-xs text-emerald-400">
+              {jobs.filter((job) => job.status === "Pending Review").length}{" "}
+              pending review
+            </p>
           </div>
 
           <div className="rounded-xl border border-white/10 bg-[#151522] p-5">
@@ -289,6 +348,44 @@ export default function EmployerDashboard() {
             <p className="mt-2 text-xs text-amber-400">Awaiting your review</p>
           </div>
         </section>
+        {!loading && !isEmployerVerified && (
+          <div
+            role="alert"
+            className={`mb-6 rounded-xl border px-5 py-4 text-sm ${
+              verificationStatus === "Rejected"
+                ? "border-rose-500/30 bg-rose-950/30 text-rose-200"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+            }`}
+          >
+            {verificationStatus === "Rejected" ? (
+              <>
+                <strong className="font-semibold">
+                  Employer verification rejected.
+                </strong>{" "}
+                {employerProfile?.decisionReason ||
+                  "Please contact support for more details."}{" "}
+                You cannot post new job opportunities until verified.
+              </>
+            ) : (
+              <>
+                <strong className="font-semibold">
+                  Account pending admin verification.
+                </strong>{" "}
+                You can view your dashboard, but posting new job opportunities
+                is disabled until an administrator verifies your organization.
+              </>
+            )}
+          </div>
+        )}
+        {!loading &&
+          isEmployerVerified &&
+          jobs.some((j) => j.status === "Published") && (
+            <div className="mb-6 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-5 py-3 text-sm text-emerald-200">
+              ✓{" "}
+              {jobs.filter((j) => j.status === "Published").length} job posting(s)
+              approved and published live to students.
+            </div>
+          )}
         {error && (
           <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
@@ -447,36 +544,65 @@ export default function EmployerDashboard() {
                     <th className="px-5 py-4">Job Title</th>
                     <th className="px-5 py-4">Employment Type</th>
                     <th className="px-5 py-4">Applications</th>
-                    <th className="px-5 py-4">Status</th>
+                    <th className="px-5 py-4">Review Status</th>
+                    <th className="px-5 py-4 text-right">Action</th>
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-white/5">
-                  {jobs.map((job) => (
-                    <tr key={job.id} className="hover:bg-white/[0.02]">
-                      <td className="px-5 py-4 font-medium text-white">
-                        {job.title}
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-400">{job.type}</td>
-
-                      <td className="px-5 py-4 text-gray-300">
-                        {job.applications}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-medium ${
-                            job.status === "Active"
-                              ? "bg-emerald-500/10 text-emerald-400"
-                              : "bg-gray-500/10 text-gray-400"
-                          }`}
-                        >
-                          {job.status}
-                        </span>
+                  {jobs.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan="5"
+                        className="px-5 py-10 text-center text-gray-400"
+                      >
+                        No job listings yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    jobs.map((job) => (
+                      <tr key={job.id} className="hover:bg-white/[0.02]">
+                        <td className="px-5 py-4 font-medium text-white">
+                          {job.title}
+                          {job.status === "Rejected" && job.moderationReason && (
+                            <p className="mt-1 text-xs font-normal text-rose-300">
+                              Reason: {job.moderationReason}
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="px-5 py-4 text-gray-400">{job.type}</td>
+
+                        <td className="px-5 py-4 text-gray-300">
+                          {job.applications}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-medium ${
+                              job.status === "Published"
+                                ? "bg-emerald-500/10 text-emerald-400"
+                                : job.status === "Rejected"
+                                  ? "bg-rose-500/10 text-rose-300"
+                                  : "bg-amber-500/10 text-amber-300"
+                            }`}
+                          >
+                            {job.status}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteJob(job)}
+                            className="rounded-md border border-rose-500/25 bg-rose-950/50 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-900/60"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -593,10 +719,14 @@ export default function EmployerDashboard() {
 
               <button
                 type="submit"
-                disabled={publishing}
+                disabled={publishing || !isEmployerVerified}
                 className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {publishing ? "Publishing..." : "Publish Opportunity"}
+                {!isEmployerVerified
+                  ? "Verification Required to Post"
+                  : publishing
+                    ? "Submitting for review..."
+                    : "Submit for Admin Review"}
               </button>
             </form>
           </section>

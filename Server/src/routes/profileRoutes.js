@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import dns from 'dns'
 import mongoose from 'mongoose'
 import Profile from '../models/Profile.js'
 import Job from '../models/Job.js'
@@ -7,6 +8,121 @@ import { syncRoleCollection } from '../utils/syncRoleProfile.js'
 
 const router = Router()
 const MAX_CV_BYTES = 2 * 1024 * 1024 // 2MB
+
+const BLOCKED_DOMAINS = new Set([
+  'example.com',
+  'example.org',
+  'test.com',
+  'mailinator.com',
+  'tempmail.com',
+  '10minutemail.com',
+  'guerrillamail.com',
+  'yopmail.com',
+  'trashmail.com',
+  'fakeinbox.com',
+])
+
+const STRICT_EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+
+function validateEmailSyntax(raw) {
+  const email = String(raw || '').trim().toLowerCase()
+  if (!email || !STRICT_EMAIL_RE.test(email)) {
+    return { valid: false, message: 'Please enter a valid email address.' }
+  }
+
+  const [local, domain] = email.split('@')
+  if (!local || !domain) {
+    return { valid: false, message: 'Please enter a valid email address.' }
+  }
+
+  if (BLOCKED_DOMAINS.has(domain)) {
+    return { valid: false, message: 'Please use a real personal or company email address.' }
+  }
+
+  if (domain === 'gmail.com') {
+    const cleanLocal = local.split('+')[0]
+    if (
+      cleanLocal.length < 6 ||
+      cleanLocal.length > 30 ||
+      !/^[a-z0-9.]+$/.test(cleanLocal) ||
+      cleanLocal.startsWith('.') ||
+      cleanLocal.endsWith('.') ||
+      cleanLocal.includes('..')
+    ) {
+      return {
+        valid: false,
+        message: 'Invalid Gmail address format (6–30 characters, no consecutive or edge dots).',
+      }
+    }
+  }
+
+  return { valid: true, email, domain }
+}
+
+// POST /api/profile/validate-email — Public check for valid email, MX records, and duplicate account
+router.post('/validate-email', async (req, res, next) => {
+  try {
+    const check = validateEmailSyntax(req.body?.email)
+    if (!check.valid) {
+      return res.status(400).json({ valid: false, message: check.message })
+    }
+
+    // 1. Check domain MX records (skip only if DNS unavailable)
+    try {
+      const mx = await dns.promises.resolveMx(check.domain)
+      if (!mx || mx.length === 0) {
+        return res.status(400).json({
+          valid: false,
+          message: `The email domain "${check.domain}" cannot receive emails.`,
+        })
+      }
+    } catch (dnsErr) {
+      if (dnsErr?.code === 'ENOTFOUND' || dnsErr?.code === 'ENODATA') {
+        return res.status(400).json({
+          valid: false,
+          message: `The email domain "${check.domain}" does not exist or cannot receive emails.`,
+        })
+      }
+    }
+
+    // 2. Check duplicate email in MongoDB
+    const existingProfile = await Profile.findOne({ email: check.email }).lean()
+    if (existingProfile) {
+      return res.status(409).json({
+        valid: false,
+        duplicate: true,
+        message: `An account with ${check.email} already exists as ${existingProfile.role}. Please log in instead.`,
+      })
+    }
+
+    // 3. Check duplicate email in Supabase Auth (when configured)
+    const supaUrl = process.env.SUPABASE_URL
+    const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (supaUrl && supaKey) {
+      const supaRes = await fetch(
+        `${supaUrl.replace(/\/+$/, '')}/auth/v1/admin/users?page=1&per_page=1000`,
+        { headers: { Authorization: `Bearer ${supaKey}`, apikey: supaKey } }
+      ).catch(() => null)
+      if (supaRes?.ok) {
+        const data = await supaRes.json()
+        const duplicateSupa = (data?.users || []).find(
+          (u) => u?.email?.toLowerCase().trim() === check.email
+        )
+        if (duplicateSupa) {
+          return res.status(409).json({
+            valid: false,
+            duplicate: true,
+            message: `An account with ${check.email} already exists. Please log in instead.`,
+          })
+        }
+      }
+    }
+
+    return res.json({ valid: true, email: check.email })
+  } catch (err) {
+    return next(err)
+  }
+})
 
 router.use(requireAuth)
 
@@ -27,25 +143,27 @@ router.get('/me', async (req, res, next) => {
 router.post('/sync', async (req, res, next) => {
   try {
     const { name, organization, provider } = req.body || {}
+    const email = String(req.user.email || '').toLowerCase().trim()
     const role = ['student', 'employer', 'admin'].includes(req.user.role)
       ? req.user.role
       : 'student'
 
     const updates = {
-      email: req.user.email,
+      userId: req.user.id,
+      email,
       ...(name ? { name: String(name).trim() } : {}),
       ...(role === 'employer' && organization ? { companyName: String(organization).trim() } : {}),
       ...(role === 'student' && organization ? { university: String(organization).trim() } : {}),
     }
 
     const profile = await Profile.findOneAndUpdate(
-      { userId: req.user.id },
+      { $or: [{ userId: req.user.id }, { email }] },
       {
         $set: updates,
         $setOnInsert: {
-          userId: req.user.id,
           role,
           isVerified: role !== 'employer',
+          verificationStatus: role === 'employer' ? 'Pending' : 'Verified',
           isActive: true,
         },
       },

@@ -117,19 +117,38 @@ router.get('/jobs', async (_req, res, next) => {
   }
 })
 
-// PATCH /api/admin/jobs/:id/status — Remove (hide) or restore a job listing
+// PATCH /api/admin/jobs/:id/status — Approve/publish, reject, remove, or restore a job listing
 router.patch('/jobs/:id/status', async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ message: 'Job not found.' })
     }
 
-    const isOpen = Boolean(req.body.isOpen)
+    const requestedReview = req.body.reviewStatus
+    const isOpen =
+      requestedReview === 'Approved'
+        ? true
+        : requestedReview === 'Rejected' || requestedReview === 'Pending'
+          ? false
+          : Boolean(req.body.isOpen)
+
+    const reviewStatus = ['Pending', 'Approved', 'Rejected'].includes(requestedReview)
+      ? requestedReview
+      : isOpen
+        ? 'Approved'
+        : 'Rejected'
+
     const moderationReason = String(req.body.moderationReason || '').trim()
 
     const job = await Job.findByIdAndUpdate(
       req.params.id,
-      { $set: { isOpen, moderationReason: isOpen ? '' : moderationReason } },
+      {
+        $set: {
+          isOpen,
+          reviewStatus,
+          moderationReason: isOpen ? '' : moderationReason,
+        },
+      },
       { new: true }
     ).lean()
 

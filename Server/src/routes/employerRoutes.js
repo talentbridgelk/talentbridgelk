@@ -22,9 +22,21 @@ router.get('/jobs', async (req, res, next) => {
   }
 })
 
-// POST /api/employer/jobs — Create a job owned by current employer
+// POST /api/employer/jobs — Create a job (VERIFIED employers only; requires admin approval to publish)
 router.post('/jobs', async (req, res, next) => {
   try {
+    const employerProfile = await Profile.findOne({ userId: req.user.id }).lean()
+    const isVerified =
+      Boolean(employerProfile?.isVerified) ||
+      employerProfile?.verificationStatus === 'Verified'
+
+    if (!isVerified) {
+      return res.status(403).json({
+        message:
+          'Your employer account must be verified by an administrator before you can post jobs.',
+      })
+    }
+
     const {
       title,
       company,
@@ -37,7 +49,6 @@ router.post('/jobs', async (req, res, next) => {
       description,
       responsibilities,
       skills,
-      isOpen,
     } = req.body
 
     if (!title || !company || !location) {
@@ -56,7 +67,10 @@ router.post('/jobs', async (req, res, next) => {
       description,
       responsibilities: Array.isArray(responsibilities) ? responsibilities : [],
       skills: Array.isArray(skills) ? skills : [],
-      isOpen: isOpen !== undefined ? Boolean(isOpen) : true,
+      // All new job posts wait for admin review before appearing publicly
+      isOpen: false,
+      reviewStatus: 'Pending',
+      moderationReason: '',
       postedBy: req.user.id,
     })
 

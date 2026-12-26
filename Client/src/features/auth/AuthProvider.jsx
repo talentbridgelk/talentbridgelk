@@ -159,6 +159,16 @@ export default function AuthProvider({ children }) {
         };
       }
 
+      // Validate real email format, Gmail rules, MX record, and duplicate account before creating user
+      try {
+        await apiFetch("/profile/validate-email", {
+          method: "POST",
+          body: { email: email.trim() },
+        });
+      } catch (validationErr) {
+        return { error: validationErr };
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,

@@ -7,24 +7,28 @@ const VALID_ROLES = new Set(['student', 'employer', 'admin'])
 
 /**
  * Keeps the separate role collections (`students`, `employers`, `admins`)
- * in sync with the master `profiles` collection.
+ * in sync with the master `profiles` collection without creating duplicate emails.
  */
 export async function syncRoleCollection(profile) {
   if (!profile?.userId || !profile?.email) return null
   const role = VALID_ROLES.has(profile.role) ? profile.role : 'student'
+  const email = profile.email.toLowerCase().trim()
 
   const base = {
     userId: profile.userId,
-    email: profile.email.toLowerCase().trim(),
+    email,
     name: profile.name || '',
     provider: profile.provider || 'email',
     isActive: profile.isActive !== false,
   }
 
+  // Ensure no duplicate email exists in any of the other role collections
+  const cleanupFilter = { $or: [{ userId: base.userId }, { email }] }
+
   if (role === 'student') {
     await Promise.all([
-      Student.updateOne(
-        { userId: base.userId },
+      Student.findOneAndUpdate(
+        { $or: [{ userId: base.userId }, { email }] },
         {
           $set: {
             ...base,
@@ -38,13 +42,13 @@ export async function syncRoleCollection(profile) {
         },
         { upsert: true }
       ),
-      Employer.deleteOne({ userId: base.userId }),
-      Admin.deleteOne({ userId: base.userId }),
+      Employer.deleteMany(cleanupFilter),
+      Admin.deleteMany(cleanupFilter),
     ])
   } else if (role === 'employer') {
     await Promise.all([
-      Employer.updateOne(
-        { userId: base.userId },
+      Employer.findOneAndUpdate(
+        { $or: [{ userId: base.userId }, { email }] },
         {
           $set: {
             ...base,
@@ -58,13 +62,13 @@ export async function syncRoleCollection(profile) {
         },
         { upsert: true }
       ),
-      Student.deleteOne({ userId: base.userId }),
-      Admin.deleteOne({ userId: base.userId }),
+      Student.deleteMany(cleanupFilter),
+      Admin.deleteMany(cleanupFilter),
     ])
   } else {
     await Promise.all([
-      Admin.updateOne(
-        { userId: base.userId },
+      Admin.findOneAndUpdate(
+        { $or: [{ userId: base.userId }, { email }] },
         {
           $set: {
             ...base,
@@ -73,8 +77,8 @@ export async function syncRoleCollection(profile) {
         },
         { upsert: true }
       ),
-      Student.deleteOne({ userId: base.userId }),
-      Employer.deleteOne({ userId: base.userId }),
+      Student.deleteMany(cleanupFilter),
+      Employer.deleteMany(cleanupFilter),
     ])
   }
 
@@ -84,7 +88,7 @@ export async function syncRoleCollection(profile) {
 /**
  * Fetches all users from Supabase Auth Admin API (when configured) and
  * upserts them into both `profiles` and their role-specific collection
- * (`students`, `employers`, or `admins`).
+ * (`students`, `employers`, or `admins`), deduplicating by email.
  */
 export async function syncSupabaseUsersToMongo() {
   const url = process.env.SUPABASE_URL
@@ -110,6 +114,7 @@ export async function syncSupabaseUsersToMongo() {
 
   for (const u of supaUsers) {
     if (!u?.id || !u?.email) continue
+    const email = u.email.toLowerCase().trim()
     const appRole = u.app_metadata?.role
     const metaRole = u.user_metadata?.role
     const role = VALID_ROLES.has(appRole)
@@ -122,22 +127,20 @@ export async function syncSupabaseUsersToMongo() {
     const org = u.user_metadata?.organization || ''
     const provider = u.app_metadata?.provider || 'email'
 
-    const existingByEmail = await Profile.findOne({ email: u.email.toLowerCase().trim() })
-    const targetUserId = existingByEmail && existingByEmail.userId !== u.id ? u.id : u.id
-
     const profile = await Profile.findOneAndUpdate(
-      { userId: targetUserId },
+      { $or: [{ userId: u.id }, { email }] },
       {
         $set: {
-          email: u.email.toLowerCase().trim(),
+          userId: u.id,
+          email,
           role,
           ...(name ? { name } : {}),
           ...(role === 'employer' && org ? { companyName: org } : {}),
           ...(role === 'student' && org ? { university: org } : {}),
         },
         $setOnInsert: {
-          userId: targetUserId,
           isVerified: role !== 'employer',
+          verificationStatus: role === 'employer' ? 'Pending' : 'Verified',
           isActive: true,
         },
       },

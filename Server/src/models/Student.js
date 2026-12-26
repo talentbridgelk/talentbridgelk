@@ -6,7 +6,7 @@ const normalizeSkills = (skills = []) =>
 const studentSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, unique: true, trim: true },
-    email: { type: String, required: true, trim: true, lowercase: true },
+    email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     name: { type: String, trim: true, default: '' },
     degree: { type: String, trim: true, default: '' },
     university: { type: String, trim: true, default: '' },

@@ -12,6 +12,7 @@ router.get('/', async (req, res, next) => {
 
     if (includeClosed !== 'true') {
       filter.isOpen = true
+      filter.reviewStatus = 'Approved'
     }
 
     if (search && String(search).trim()) {
