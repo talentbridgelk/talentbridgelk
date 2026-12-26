@@ -1,3 +1,4 @@
+import { getSkillMatchPercent } from "../jobs/data/skillMatch.js";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../api.js";
@@ -44,15 +45,7 @@ export default function UndergraduateDashboard() {
           const job = application.job || {};
           const candidateSkills = profileData?.skills || [];
           const requiredSkills = job.skills || [];
-          const matches = requiredSkills.filter((skill) =>
-            candidateSkills.some(
-              (candidateSkill) =>
-                String(candidateSkill).toLowerCase() === String(skill).toLowerCase(),
-            ),
-          ).length;
-          const skillMatch = requiredSkills.length
-            ? Math.round((matches / requiredSkills.length) * 100)
-            : 0;
+          const skillMatch = getSkillMatchPercent(requiredSkills, candidateSkills);
           const status =
             application.status === "shortlisted"
               ? "Shortlisted"
@@ -66,7 +59,7 @@ export default function UndergraduateDashboard() {
             opportunity: job.title || "Unknown opportunity",
             company: job.company || "Unknown company",
             location: job.location || "Location not specified",
-            skillMatch: `${skillMatch}%`,
+            skillMatch: !profileData || skillMatch === null ? "N/A" : `${skillMatch}%`,
             appliedDate: application.createdAt
               ? new Date(application.createdAt).toLocaleDateString()
               : "Unknown",
@@ -112,8 +105,8 @@ export default function UndergraduateDashboard() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <button className="rounded-xl border border-white/10 bg-[#171725] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10">
-              ✎ Edit skills & CV
+            <button onClick={()=>navigate("/roadmap?edit=1")} className="rounded-xl border border-white/10 bg-[#171725] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10">
+              ✎ Edit profile & skills
             </button>
 
             <button
@@ -296,6 +289,7 @@ export default function UndergraduateDashboard() {
                       <td className="px-6 py-5 text-right">
                         <button
                           type="button"
+                          disabled={!application.jobId}
                           onClick={() => application.jobId && navigate(`/jobs/${application.jobId}`)}
                           className="font-medium text-purple-400 transition hover:text-purple-300"
                         >
@@ -365,11 +359,11 @@ export default function UndergraduateDashboard() {
 
             <div className="mt-6 rounded-xl border border-purple-500/20 bg-purple-500/5 p-5">
               <h3 className="font-medium text-purple-300">
-                Your Skill Development
+                Your Skill Development · {profile?.skills?.length ?? 0} skills
               </h3>
 
               <p className="mt-2 text-sm leading-6 text-gray-400">
-                Your personalized demand roadmap will help you identify missing
+                <button className="text-violet-300" onClick={()=>navigate("/roadmap")}>Open personalized roadmap →</button><br/>Identify missing
                 skills and focus on the technologies employers are looking for.
               </p>
             </div>

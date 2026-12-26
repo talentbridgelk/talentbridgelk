@@ -1,3 +1,6 @@
+import { useStudy } from '../roadmap/useStudy.js'
+import Planner from './Planner.jsx'
+import {key as canonical,bestPath} from '../jobs/data/skillMatch.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import './roadmap.css'
@@ -144,7 +147,7 @@ function Drawer({ title, close, children }) {
   )
 }
 
-function SkillDetails({ skill, done, toggle }) {
+function SkillDetails({ skill, done, toggle, locked }) {
   return (
     <>
       <div className="flex items-center gap-3">
@@ -157,16 +160,26 @@ function SkillDetails({ skill, done, toggle }) {
       </div>
       <h3>Why it matters</h3><p>{skill.why}</p>
       <h3>Try it yourself</h3><p>{skill.task}</p>
+      {validResource(skill.url) ? <>
       <h3>Free learning resource</h3>
       <a href={skill.url} target="_blank" rel="noopener noreferrer" className="rm-resource">
         <Icon name="book" /><span>{new URL(skill.url).hostname.replace(/^www\./, '')}</span>
         <Icon name="external" size={16} /><span className="sr-only">opens in a new tab</span>
       </a>
-      <button type="button" className="rm-primary mt-8" onClick={toggle}>
-        <Icon name={done ? 'edit' : 'check'} />{done ? 'Mark as incomplete' : 'Mark as completed'}
+      </> : <p>No learning link is available yet. Try the practice task above.</p>}
+      <button type="button" className="rm-primary mt-8" disabled={locked} onClick={toggle}>
+        <Icon name={done ? 'edit' : 'check'} />{locked ? 'Manage in profile' : done ? 'Mark as incomplete' : 'Mark as completed'}
       </button>
     </>
   )
+}
+
+function validResource(url) {
+  try {
+    return ['https:', 'http:'].includes(new URL(url).protocol)
+  } catch {
+    return false
+  }
 }
 
 function readProgress(key) {
@@ -178,7 +191,7 @@ function readProgress(key) {
   }
 }
 
-function RolePath({ role, progress, save }) {
+function RolePath({ role, progress, save, known = [] }) {
   const [panel, setPanel] = useState(null)
   const [draft, setDraft] = useState([])
   const skills = role.stages.flatMap(stage => stage.skills)
@@ -186,7 +199,8 @@ function RolePath({ role, progress, save }) {
   const remaining = skills.filter(skill => !done.includes(skill))
   const missing = remaining.filter(skill => !skill.optional)
   const next = missing[0] ?? remaining[0]
-  const percent = Math.round(done.length / skills.length * 100)
+  const percent = skills.length ? Math.round(done.length / skills.length * 100) : 0
+  const hoursLeft = remaining.reduce((sum, skill) => sum + Math.max(0, Number(skill.hours) || 0), 0)
   const close = () => setPanel(null)
 
   function edit() {
@@ -195,6 +209,7 @@ function RolePath({ role, progress, save }) {
   }
 
   function commit(ids) {
+    if (known.some(id=>!ids.includes(id))) { close(); return }
     save(ids)
     close()
   }
@@ -206,10 +221,27 @@ function RolePath({ role, progress, save }) {
           <h2 className="flex items-center gap-2"><Icon name="map" size={20} />Learning path</h2>
           <span>{role.stages.length} milestones · {skills.length} skills</span>
         </header>
+        <nav className="rm-overview" aria-label="Jump to milestone">
+          {role.stages.map((stage, i) => {
+            const total = stage.skills.length
+            const count = stage.skills.filter(skill => done.includes(skill)).length
+            const active = next && stage.skills.includes(next)
+            return (
+              <button key={i} type="button" aria-current={active ? 'step' : undefined}
+                onClick={() => document.getElementById('rm-step-' + i)?.focus()}>
+                <span>{String(i + 1).padStart(2, '0')} · {active ? 'Up next' : total && count === total ? 'Complete' : 'Milestone'}</span>
+                <strong>{stage.title}</strong>
+                <span>{count} of {total} skills</span>
+                <progress aria-label={stage.title} value={count} max={total || 1} />
+              </button>
+            )
+          })}
+        </nav>
+        {!skills.length && <p className="p-5">No skills have been added to this path yet.</p>}
         <ol className="rm-tree">
           {role.stages.map(({ title, skills: nodes }, i) => (
             <li key={title} className="rm-stage">
-              <h3><span>0{i + 1}</span>{title}</h3>
+              <h3 tabIndex={-1} id={'rm-step-' + i}><span>{String(i + 1).padStart(2, '0')}</span>{title}</h3>
               <ul className="rm-branches">
                 {nodes.map(skill => (
                   <li key={skill.id}>
@@ -238,6 +270,7 @@ function RolePath({ role, progress, save }) {
               <span>{missing.length} missing · {remaining.length - missing.length} recommended</span>
             </div>
           </div>
+          {remaining.length > 0 && <div className="rm-effort"><Icon name="clock" size={16} />Approx. {hoursLeft} hours left including recommended skills</div>}
           <button type="button" className="rm-edit" onClick={edit} aria-haspopup="dialog"><Icon name="edit" size={16} />Edit my skills</button>
           <div className="rm-next">
             {next ? (
@@ -249,7 +282,7 @@ function RolePath({ role, progress, save }) {
                   {done.length ? 'Continue learning' : 'Start learning'}<Icon name="arrow" />
                 </button>
               </>
-            ) : <p role="status">All skills completed! Put them to work in the portfolio project.</p>}
+            ) : skills.length > 0 && <p role="status">All skills completed! Put them to work in the portfolio project.</p>}
           </div>
         </section>
         <section className="rm-project">
@@ -268,7 +301,7 @@ function RolePath({ role, progress, save }) {
                   <legend>{stage.title}</legend>
                   {stage.skills.map(skill => (
                     <label key={skill.id}>
-                      <input type="checkbox" checked={draft.includes(skill.id)}
+                      <input type="checkbox" checked={draft.includes(skill.id)} disabled={known.includes(skill.id)}
                         onChange={event => setDraft(event.target.checked ? [...draft, skill.id] : draft.filter(id => id !== skill.id))} />
                       {skill.name}{skill.optional && <small>Optional</small>}
                     </label>
@@ -279,7 +312,7 @@ function RolePath({ role, progress, save }) {
             </>
           ) : (
             <SkillDetails skill={panel} done={done.includes(panel)}
-              toggle={() => commit(done.includes(panel) ? progress.filter(id => id !== panel.id) : [...progress, panel.id])} />
+              locked={known.includes(panel.id)} toggle={() => commit(done.includes(panel) ? progress.filter(id => id !== panel.id) : [...progress, panel.id])} />
           )}
         </Drawer>
       )}
@@ -288,6 +321,8 @@ function RolePath({ role, progress, save }) {
 }
 
 export default function Roadmap() {
+  const study = useStudy()
+  const [attempt, setAttempt] = useState(0)
   const [tracks, setTracks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -328,7 +363,7 @@ export default function Roadmap() {
     return () => {
       active = false
     }
-  }, [])
+  }, [attempt])
 
   useEffect(() => {
     if (!role) return
@@ -342,7 +377,14 @@ export default function Roadmap() {
     return () => { document.title = previousTitle }
   }, [role])
 
+  const [chosen, choose] = useState(null)
+  const profile = study.data
+  const active = tracks.find(t=>t.id===((chosen?.owner===profile?.email && chosen?.id) || profile?.target)) || bestPath(tracks,profile?.skills) || role
+  const nodes = active?.stages.flatMap(s=>s.skills) || []
+  const known = nodes.filter(s=>profile?.skills.some(v=>canonical(v)===canonical(s.name))).map(s=>s.id)
+  const ids = profile ? nodes.filter(s=>known.includes(s.id)||profile.completed.includes(encodeURIComponent(active.id)+':'+s.id)).map(s=>s.id) : []
   function save(ids) {
+    if (profile) { choose({owner:profile.email,id:active.id}); return study.write('/track',{track:active.id,done:ids.filter(id=>!known.includes(id))}) }
     if (!role) return
     setProgress({ ...progress, [role.id]: ids })
     try {
@@ -358,7 +400,7 @@ export default function Roadmap() {
         <header className="rm-hero">
           <div>
             <h1>Career <span>Roadmap</span></h1>
-            <p>{role ? role.goal : 'Explore structured learning paths aligned with real roles in Sri Lanka.'}</p>
+            <p>{active ? active.goal : 'Explore structured learning paths aligned with real roles in Sri Lanka.'}</p>
           </div>
           <Landscape />
         </header>
@@ -369,7 +411,8 @@ export default function Roadmap() {
           </div>
         ) : error ? (
           <div className="mt-6 rounded-2xl border border-rose-500/30 bg-rose-950/30 px-6 py-14 text-center text-sm text-rose-200">
-            {error}
+            <p role="alert">{error}</p>
+            <button type="button" className="rm-retry" onClick={() => setAttempt(n => n + 1)}>Try again</button>
           </div>
         ) : tracks.length === 0 || !role ? (
           <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-[#161522] px-6 py-14 text-center text-sm text-slate-400">
@@ -377,11 +420,19 @@ export default function Roadmap() {
           </div>
         ) : (
           <>
-            <RoleTabs tracks={tracks} current={role} select={setRole} />
+            <RoleTabs tracks={tracks} current={active} select={t=>{choose({owner:profile?.email,id:t.id});setRole(t)}} />
+            {study.loading ? <p role="status">Loading your study plan…</p> : study.error ?
+              <div className="pl" role="alert">{study.error} <button onClick={study.retry}>Retry</button></div> :
+              profile ? <>
+                <Planner key={profile.email} study={study} tracks={tracks} role={active}/>
+                <p className="rm-note" role="status">{study.busy?'Saving…':'Your path includes profile skills and completed lessons. Edit profile to change matching.'}</p>
+                <RolePath key={profile.email+active.id} role={active} progress={ids} known={known} save={save}/>
+              </> : <>
             <p className="rm-note" role="status">{temporary
               ? 'Browser storage unavailable. New changes may be lost on refresh.'
               : 'Mark the skills you know to find your gaps. Progress is saved in this browser only.'}</p>
             <RolePath key={role.id} role={role} progress={progress[role.id] || []} save={save} />
+            </>}
           </>
         )}
       </div>

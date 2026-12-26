@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useStudy } from '../roadmap/useStudy.js'
+import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -8,8 +9,7 @@ import {
 import toast from 'react-hot-toast'
 import { Link, useParams } from 'react-router-dom'
 import { apiFetch } from '../../api.js'
-import { readUserSkills } from '../auth/userSkills.js'
-import { getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
+import { unique, key as skillKey, getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
 
 function readSavedJobs(key) {
   try {
@@ -17,17 +17,6 @@ function readSavedJobs(key) {
     return Array.isArray(saved) ? saved : []
   } catch {
     return []
-  }
-}
-
-function readCurrentEmail() {
-  try {
-    const session = JSON.parse(
-      window.sessionStorage.getItem('talentbridgelk_demo_session'),
-    )
-    return typeof session?.email === 'string' ? session.email : ''
-  } catch {
-    return ''
   }
 }
 
@@ -46,17 +35,18 @@ function formatDate(value) {
 export default function JobDetails() {
   const { id } = useParams()
   const [job, setJob] = useState(null)
-  const [resourceMap, setResourceMap] = useState({})
+  const [resourceMap, setResourceMap] = useState(() => Object.create(null))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const userEmail = useMemo(readCurrentEmail, [])
-  const userSkills = useMemo(() => readUserSkills(userEmail), [userEmail])
+  const study = useStudy()
+  const userEmail = study.data?.email
+  const userSkills = study.data?.skills || []
   const missingSkills = job ? getMissingSkills(job.skills, userSkills) : []
   const matchPercent = job
     ? getSkillMatchPercent(job.skills, userSkills)
     : 0
   const savedJobsKey = `tblk.savedJobs.v1.${userEmail || 'guest'}`
-  const [isSaved, setIsSaved] = useState(
+  const [localSaved, setIsSaved] = useState(
     () => job ? readSavedJobs(savedJobsKey).includes(job.id) : false,
   )
 
@@ -76,12 +66,12 @@ export default function JobDetails() {
           ...data,
           id: data._id || data.id || id,
           description: data.description || data.overview || '',
-          skills: Array.isArray(data.skills) ? data.skills : [],
+          skills: unique(Array.isArray(data.skills) ? data.skills : []),
         })
-        const map = {}
+        const map = Object.create(null)
         if (Array.isArray(resources)) {
           for (const r of resources) {
-            if (r?.skill && r?.url) map[r.skill.toLowerCase()] = r.url
+            if (r?.skill && /^https:\/\//i.test(r.url)) map[skillKey(r.skill)] = r.url
           }
         }
         setResourceMap(map)
@@ -122,7 +112,13 @@ export default function JobDetails() {
     )
   }
 
-  function toggleSaved() {
+  const isSaved = study.data ? study.data.saved.some(j=>j._id===job.id) : localSaved
+  async function toggleSaved() {
+    if(study.loading || study.error) return toast.error(study.error || 'Please wait')
+    if(study.data) {
+      if(await study.write('/saved/'+job.id,{saved:!isSaved})) toast.success(isSaved?'Bookmark removed':'Job saved')
+      return
+    }
     const savedJobs = readSavedJobs(savedJobsKey)
     const nextSavedJobs = isSaved
       ? savedJobs.filter((savedId) => savedId !== job.id)
@@ -236,17 +232,18 @@ export default function JobDetails() {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="m-0 text-lg font-bold text-white">Your Skill Match</h2>
                 <span className="rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-sm font-bold text-violet-200">
-                  {matchPercent}%
+                  {userSkills.length && matchPercent!==null ? matchPercent+"%" : "N/A"}
                 </span>
               </div>
               <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Skill match" aria-valuemin="0" aria-valuemax="100" aria-valuenow={matchPercent}>
-                <span className="block h-full rounded-full bg-violet-500" style={{ width: `${matchPercent}%` }} />
+                <span className="block h-full rounded-full bg-violet-500" style={{ width: (matchPercent ?? 0)+"%" }} />
               </div>
               <p className="mt-3 text-sm text-slate-400">
                 {userSkills.length
                   ? `You have ${job.skills.length - missingSkills.length} of ${job.skills.length} required skills.`
                   : 'Add skills to your student profile to see your personal match.'}
               </p>
+              <Link className="block mt-4 text-violet-300" to={study.data ? '/roadmap?job='+id : '/login'}>{study.data?'Personalized roadmap →':'Student sign in →'}</Link>
               <h3 className="mb-2 mt-5 text-sm font-semibold text-slate-200">Missing skills &amp; learning resources</h3>
               {missingSkills.length ? (
                 <ul className="m-0 grid list-none gap-2 p-0">
@@ -254,7 +251,7 @@ export default function JobDetails() {
                     <li key={skill}>
                       <a
                         className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0c15] p-3 text-sm text-violet-200 hover:border-violet-400"
-                        href={resourceMap[skill.toLowerCase()] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
+                        href={resourceMap[skillKey(skill)] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -265,7 +262,7 @@ export default function JobDetails() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-emerald-300">You match all required skills.</p>
+                <p className="text-sm text-emerald-300">{job.skills.length?'You match all required skills.':'No listed requirements.'}</p>
               )}
               <div className="mt-5 border-t border-white/10 pt-4">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Required skills</p>
