@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { dashboardStats, applications, savedJobs } from "./dashboardData";
 
 export default function UndergraduateDashboard() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Applications");
 
   return (
@@ -25,7 +27,10 @@ export default function UndergraduateDashboard() {
               ✎ Edit skills & CV
             </button>
 
-            <button className="rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-700">
+            <button
+              onClick={() => navigate("/jobs")}
+              className="rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-700"
+            >
               ⌕ Browse jobs
             </button>
           </div>
