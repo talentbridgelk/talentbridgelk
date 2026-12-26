@@ -2,97 +2,132 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowUpRight,
-  Bookmark,
-  BriefcaseBusiness,
-  CalendarDays,
-  Clock3,
   ExternalLink,
-  FileText,
   MapPin,
-  Users,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { useAuth } from '../auth/authState.js'
+import { Link, useParams } from 'react-router-dom'
+import { apiFetch } from '../../api.js'
 import { readUserSkills } from '../auth/userSkills.js'
-import { mockJobs } from './data/mockJobs.js'
 import { getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
-import './jobDetails.css'
 
 const SKILL_RESOURCES = {
-  docker: {
-    title: 'Docker Fundamentals',
-    url: 'https://docs.docker.com/get-started/',
-  },
-  git: {
-    title: 'Git Basics',
-    url: 'https://git-scm.com/book/en/v2',
-  },
-  linux: {
-    title: 'Linux Fundamentals',
-    url: 'https://ubuntu.com/tutorials/command-line-for-beginners',
-  },
-  networking: {
-    title: 'Networking Basics',
-    url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview',
-  },
-  python: {
-    title: 'Python Scripting',
-    url: 'https://docs.python.org/3/tutorial/',
-  },
+  docker: 'https://docs.docker.com/get-started/',
+  git: 'https://git-scm.com/book/en/v2',
+  linux: 'https://ubuntu.com/tutorials/command-line-for-beginners',
+  networking: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview',
+  python: 'https://docs.python.org/3/tutorial/',
 }
 
-function readSavedJobs(storageKey) {
+function readSavedJobs(key) {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey))
-    return Array.isArray(saved)
-      ? saved.filter((id) => typeof id === 'string')
-      : []
+    const saved = JSON.parse(window.localStorage.getItem(key))
+    return Array.isArray(saved) ? saved : []
   } catch {
     return []
   }
 }
 
-function formatPostedDate(date) {
-  if (!date) return 'Date not specified'
+function readCurrentEmail() {
+  try {
+    const session = JSON.parse(
+      window.sessionStorage.getItem('talentbridgelk_demo_session'),
+    )
+    return typeof session?.email === 'string' ? session.email : ''
+  } catch {
+    return ''
+  }
+}
+
+function formatDate(value) {
+  if (!value) return 'Not specified'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Not specified'
+
   return new Intl.DateTimeFormat('en', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  }).format(new Date(`${date}T00:00:00`))
+  }).format(date)
 }
 
 export default function JobDetails() {
   const { id } = useParams()
-  const { currentUser } = useAuth()
-  const job = mockJobs.find((listing) => listing.id === id)
-  const storageKey = `tblk.savedJobs.v1.${currentUser?.email?.toLowerCase() ?? 'guest'}`
-  const userSkills = useMemo(
-    () => readUserSkills(currentUser?.email),
-    [currentUser?.email],
-  )
+  const [job, setJob] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const userEmail = useMemo(readCurrentEmail, [])
+  const userSkills = useMemo(() => readUserSkills(userEmail), [userEmail])
   const missingSkills = job ? getMissingSkills(job.skills, userSkills) : []
   const matchPercent = job
     ? getSkillMatchPercent(job.skills, userSkills)
     : 0
+  const savedJobsKey = `tblk.savedJobs.v1.${userEmail || 'guest'}`
   const [isSaved, setIsSaved] = useState(
-    () => job ? readSavedJobs(storageKey).includes(job.id) : false,
+    () => job ? readSavedJobs(savedJobsKey).includes(job.id) : false,
   )
 
   useEffect(() => {
-    setIsSaved(job ? readSavedJobs(storageKey).includes(job.id) : false)
-  }, [job, storageKey])
+    let active = true
+    setLoading(true)
+    setError('')
+    setJob(null)
 
-  if (!job) return <Navigate to="/jobs" replace />
+    apiFetch(`/jobs/${id}`)
+      .then((data) => {
+        if (active) {
+          setJob({
+            ...data,
+            id: data._id || data.id || id,
+            description: data.description || data.overview || '',
+            skills: Array.isArray(data.skills) ? data.skills : [],
+          })
+        }
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || 'Unable to load this job.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  useEffect(() => {
+    if (job) setIsSaved(readSavedJobs(savedJobsKey).includes(job.id))
+  }, [job, savedJobsKey])
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#0d0c15] px-4 py-12 text-center text-slate-300">
+        Loading job details...
+      </main>
+    )
+  }
+
+  if (error || !job) {
+    return (
+      <main className="min-h-screen bg-[#0d0c15] px-4 py-12 text-center text-slate-300">
+        <p role="alert">{error || 'Job not found.'}</p>
+        <Link className="mt-5 inline-flex items-center gap-2 text-violet-300" to="/jobs">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to Jobs &amp; Interns
+        </Link>
+      </main>
+    )
+  }
 
   function toggleSaved() {
-    const savedJobs = readSavedJobs(storageKey)
+    const savedJobs = readSavedJobs(savedJobsKey)
     const nextSavedJobs = isSaved
       ? savedJobs.filter((savedId) => savedId !== job.id)
       : [...new Set([...savedJobs, job.id])]
 
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(nextSavedJobs))
+      window.localStorage.setItem(savedJobsKey, JSON.stringify(nextSavedJobs))
       setIsSaved(!isSaved)
       toast.success(isSaved ? 'Job removed from saved jobs.' : 'Job saved.')
     } catch {
@@ -101,169 +136,149 @@ export default function JobDetails() {
   }
 
   return (
-    <main className="tb-job-details min-h-screen bg-[#0d0c15] px-4 py-8 text-left text-slate-100 sm:px-6 lg:px-10">
+    <main className="min-h-screen bg-[#0d0c15] px-4 py-8 text-left text-slate-100 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl">
-        <Link className="jd-back-link" to="/jobs">
+        <Link className="inline-flex items-center gap-2 text-sm font-semibold text-violet-300 hover:text-white" to="/jobs">
           <ArrowLeft size={17} aria-hidden="true" />
           Back to Jobs &amp; Interns
         </Link>
 
-        <header className="jd-header mt-5 rounded-3xl border border-violet-400/20 p-5 sm:p-8">
+        <header className="mt-5 rounded-3xl border border-violet-400/20 bg-[#181425] p-5 sm:p-8">
           <div className="flex flex-wrap items-start gap-4">
-            <span
-              aria-hidden="true"
-              className="grid size-14 shrink-0 place-items-center rounded-2xl bg-violet-500/15 text-xl font-bold text-violet-200"
-            >
-              {job.company.slice(0, 1)}
+            <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-violet-500/15 text-xl font-bold text-violet-200">
+              {job.company?.slice(0, 1) || 'C'}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="jd-pill jd-pill-accent">{job.type}</span>
-                <span className="jd-pill">{job.workMode}</span>
-                <span className="jd-pill">{job.category}</span>
-                <span className="jd-pill">
-                  Posted {formatPostedDate(job.postedAt)}
+              <div className="mb-3 flex flex-wrap gap-2">
+                {[job.type, job.workMode, job.category].filter(Boolean).map((tag) => (
+                  <span key={tag} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
+                    {tag}
+                  </span>
+                ))}
+                <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
+                  Posted {formatDate(job.postedAt || job.createdAt)}
                 </span>
               </div>
-              <h1>{job.title}</h1>
-              <p className="jd-company">{job.company}</p>
-              <div className="jd-header-meta">
-                <span><MapPin size={16} aria-hidden="true" />{job.location || 'Location not specified'}</span>
-                <span>{job.stipend}</span>
+              <h1 className="m-0 text-3xl font-bold tracking-tight text-white sm:text-4xl">{job.title}</h1>
+              <p className="mt-2 text-slate-300">{job.company}</p>
+              <div className="mt-4 flex flex-wrap gap-5 text-sm text-slate-300">
+                <span className="inline-flex items-center gap-2">
+                  <MapPin size={16} aria-hidden="true" />
+                  {job.location || 'Location not specified'}
+                </span>
+                <span className="font-semibold text-violet-200">
+                  {job.stipend || 'Compensation not specified'}
+                </span>
               </div>
             </div>
           </div>
-
-          <div className="jd-header-actions">
+          <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
               aria-pressed={isSaved}
               onClick={toggleSaved}
-              className="jd-button jd-button-secondary"
+              className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white hover:border-violet-400"
             >
-              <Bookmark size={17} aria-hidden="true" />
               {isSaved ? 'Saved' : 'Save job'}
             </button>
-            <button
-              type="button"
-              onClick={() => toast.success('Your CV is ready. Applications are not submitted in this demo.')}
-              className="jd-button jd-button-primary"
+            <Link
+              to={`/jobs/${job.id}/apply`}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white hover:bg-[#6d28d9]"
             >
               Apply with CV
               <ArrowUpRight size={17} aria-hidden="true" />
-            </button>
+            </Link>
           </div>
         </header>
 
-        <div className="jd-content-grid">
-          <div className="jd-main-column">
-            <section className="jd-panel">
-              <h2>Role overview</h2>
-              <p className="jd-overview">{job.description}</p>
-              <div className="jd-facts">
-                <div>
-                  <Clock3 size={18} aria-hidden="true" />
-                  <span><small>Duration</small>{job.duration ?? (job.type === 'Internship' ? '6 months' : 'Full-time')}</span>
-                </div>
-                <div>
-                  <CalendarDays size={18} aria-hidden="true" />
-                  <span><small>Application deadline</small>{job.applicationDeadline ?? 'January 15, 2027'}</span>
-                </div>
-                <div>
-                  <Users size={18} aria-hidden="true" />
-                  <span><small>Openings</small>{job.openings ?? 2} positions</span>
-                </div>
-              </div>
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,.9fr)]">
+          <div className="grid gap-5">
+            <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
+              <h2 className="m-0 text-lg font-bold text-white">Role overview</h2>
+              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-300">
+                {job.overview || job.description || 'No role summary provided.'}
+              </p>
+              {job.description && job.description !== job.overview && (
+                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-300">
+                  {job.description}
+                </p>
+              )}
+              <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+                {[
+                  ['Duration', job.duration || 'Not specified'],
+                  ['Application deadline', formatDate(job.deadline || job.applicationDeadline)],
+                  ['Openings', `${job.openings || 1} position${job.openings === 1 ? '' : 's'}`],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-white/5 p-3">
+                    <dt className="text-xs text-slate-400">{label}</dt>
+                    <dd className="mb-0 mt-1 text-sm text-slate-200">{value}</dd>
+                  </div>
+                ))}
+              </dl>
             </section>
 
-            <section className="jd-panel">
-              <h2>Key responsibilities</h2>
-              <ul className="jd-responsibilities">
-                {(job.responsibilities ?? [
-                  `Contribute to projects related to ${job.category}.`,
-                  'Collaborate with the team and share progress regularly.',
-                  'Document your work and apply feedback from reviewers.',
-                ]).map((responsibility) => (
-                  <li key={responsibility}>{responsibility}</li>
-                ))}
-              </ul>
+            <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
+              <h2 className="m-0 text-lg font-bold text-white">Key responsibilities</h2>
+              {job.responsibilities?.length ? (
+                <ul className="mt-4 grid gap-3 pl-5 text-sm leading-6 text-slate-300 marker:text-violet-400">
+                  {job.responsibilities.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-slate-400">Responsibilities have not been specified.</p>
+              )}
             </section>
           </div>
 
-          <aside className="jd-side-column">
-            <section className="jd-panel jd-match-panel" aria-labelledby="jd-match-title">
-              <div className="jd-match-heading">
-                <div>
-                  <p className="jd-eyebrow">Your profile</p>
-                  <h2 id="jd-match-title">Your Skill Match</h2>
-                </div>
-                <span className="jd-match-percent">{matchPercent}%</span>
+          <aside className="grid gap-5">
+            <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="m-0 text-lg font-bold text-white">Your Skill Match</h2>
+                <span className="rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-sm font-bold text-violet-200">
+                  {matchPercent}%
+                </span>
               </div>
-              <div
-                className="jd-progress-track"
-                role="progressbar"
-                aria-label="Skill match"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow={matchPercent}
-              >
-                <span style={{ width: `${matchPercent}%` }} />
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Skill match" aria-valuemin="0" aria-valuemax="100" aria-valuenow={matchPercent}>
+                <span className="block h-full rounded-full bg-violet-500" style={{ width: `${matchPercent}%` }} />
               </div>
-              <p className="jd-match-caption">
+              <p className="mt-3 text-sm text-slate-400">
                 {userSkills.length
                   ? `You have ${job.skills.length - missingSkills.length} of ${job.skills.length} required skills.`
-                  : 'Add your skills during student registration to see your personal match.'}
+                  : 'Add skills to your student profile to see your personal match.'}
               </p>
-
-              <h3>Missing skills &amp; learning resources</h3>
+              <h3 className="mb-2 mt-5 text-sm font-semibold text-slate-200">Missing skills &amp; learning resources</h3>
               {missingSkills.length ? (
-                <div className="jd-resource-list">
-                  {missingSkills.map((skill) => {
-                    const resource = SKILL_RESOURCES[skill.toLowerCase()] ?? {
-                      title: `${skill} Fundamentals`,
-                      url: `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`,
-                    }
-                    return (
+                <ul className="m-0 grid list-none gap-2 p-0">
+                  {missingSkills.map((skill) => (
+                    <li key={skill}>
                       <a
-                        className="jd-resource-card"
-                        href={resource.url}
-                        key={skill}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0c15] p-3 text-sm text-violet-200 hover:border-violet-400"
+                        href={SKILL_RESOURCES[skill.toLowerCase()] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        <span className="jd-resource-icon" aria-hidden="true">
-                          <BriefcaseBusiness size={17} />
-                        </span>
-                        <span className="jd-resource-copy">
-                          <strong>{resource.title}</strong>
-                          <small>Explore learning resources</small>
-                        </span>
-                        <ExternalLink size={16} aria-hidden="true" />
-                        <span className="sr-only">opens in a new tab</span>
+                        <span>{skill}</span>
+                        <ExternalLink size={15} aria-hidden="true" />
                       </a>
-                    )
-                  })}
-                </div>
+                    </li>
+                  ))}
+                </ul>
               ) : (
-                <p className="jd-all-skills">You match every required skill for this role.</p>
+                <p className="text-sm text-emerald-300">You match all required skills.</p>
               )}
+              <div className="mt-5 border-t border-white/10 pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Required skills</p>
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {job.skills.map((skill) => (
+                    <li key={skill} className="rounded-md bg-white/5 px-2.5 py-1 text-xs text-slate-300">{skill}</li>
+                  ))}
+                </ul>
+              </div>
             </section>
-
-            <section className="jd-panel jd-cv-panel">
-              <div className="jd-cv-heading">
-                <span className="jd-resource-icon" aria-hidden="true">
-                  <FileText size={20} />
-                </span>
-                <div>
-                  <p className="jd-eyebrow">Ready to submit</p>
-                  <h2>CV attached</h2>
-                </div>
-              </div>
-              <div className="jd-cv-file">
-                <span>Student_CV.pdf</span>
-                <small>1.8 MB · Sample CV</small>
-              </div>
-              <p className="jd-cv-note">This is a demo attachment. No application is sent.</p>
+            <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
+              <h2 className="m-0 text-base font-bold text-white">CV attachment</h2>
+              <p className="mb-0 mt-2 text-sm text-slate-400">
+                Attach a PDF CV to your student profile before applying.
+              </p>
             </section>
           </aside>
         </div>

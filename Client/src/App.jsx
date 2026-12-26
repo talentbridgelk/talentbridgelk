@@ -12,6 +12,7 @@ import Navbar from "./Components/navbar.jsx";
 import Home from "./features/home/home.jsx";
 import Jobs from "./features/jobs/jobs.jsx";
 import JobDetails from "./features/jobs/jobDetails.jsx";
+import ApplyWithCv from "./features/jobs/applyWithCv.jsx";
 import FAQ from "./features/faq/faq.jsx";
 import AboutUs from "./features/about_us/about_us.jsx";
 import Roadmap from "./features/roadmap/roadmap.jsx";
@@ -97,6 +98,7 @@ export default function App() {
           {/* Jobs and Internships Page */}
           <Route path="/jobs" element={<JobsRoute />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
+          <Route path="/jobs/:id/apply" element={<ApplyWithCv />} />
 
           {/* Career Roadmap Page */}
           <Route path="/roadmap" element={<Roadmap />} />
