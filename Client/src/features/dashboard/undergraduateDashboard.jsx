@@ -74,6 +74,80 @@ export default function UndergraduateDashboard() {
             ))}
           </div>
         </section>
+
+        {/* Applications Section */}
+        {activeTab === "Applications" && (
+          <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#141421]">
+            <div className="border-b border-white/10 p-6">
+              <h2 className="text-lg font-semibold text-white">
+                My Applications
+              </h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Track the progress of your submitted applications.
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
+                  <tr>
+                    <th className="px-6 py-4">Opportunity</th>
+                    <th className="px-6 py-4">Skill Match</th>
+                    <th className="px-6 py-4">Applied Date</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">Action</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-white/10">
+                  {applications.map((application) => (
+                    <tr
+                      key={application.id}
+                      className="transition hover:bg-white/[0.02]"
+                    >
+                      <td className="px-6 py-5">
+                        <p className="font-medium text-white">
+                          {application.opportunity}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-400">
+                          {application.company} · {application.location}
+                        </p>
+                      </td>
+
+                      <td className="px-6 py-5 text-gray-300">
+                        {application.skillMatch}
+                      </td>
+
+                      <td className="px-6 py-5 text-gray-400">
+                        {application.appliedDate}
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${
+                            application.status === "Shortlisted"
+                              ? "bg-green-500/10 text-green-400"
+                              : application.status === "Rejected"
+                                ? "bg-red-500/10 text-red-400"
+                                : "bg-yellow-500/10 text-yellow-400"
+                          }`}
+                        >
+                          {application.status}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <button className="font-medium text-purple-400 transition hover:text-purple-300">
+                          {application.action}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
