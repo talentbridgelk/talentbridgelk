@@ -1,11 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabaseClient.js";
+import { apiFetch } from "../../api.js";
 import {
   AuthContext,
   PENDING_ROLE_KEY,
   PUBLIC_ROLES,
   VALID_ROLES,
 } from "./authState.js";
+
+function syncUserToBackend(mappedUser) {
+  if (!mappedUser?.id || !mappedUser?.email) return;
+  apiFetch("/profile/sync", {
+    method: "POST",
+    headers: {
+      "x-user-id": mappedUser.id,
+      "x-user-email": mappedUser.email,
+      "x-user-role": mappedUser.role,
+    },
+    body: {
+      name: mappedUser.name,
+      organization: mappedUser.organization,
+      provider: mappedUser.provider,
+    },
+  }).catch(() => {
+    // Non-blocking sync
+  });
+}
 
 function resolveUserRole(user, fallbackRole = null) {
   const appRole = user?.app_metadata?.role;
@@ -62,7 +82,9 @@ export default function AuthProvider({ children }) {
       .getSession()
       .then(({ data }) => {
         if (!active) return;
-        setCurrentUser(data?.session ? mapSupabaseSession(data.session) : null);
+        const mapped = data?.session ? mapSupabaseSession(data.session) : null;
+        setCurrentUser(mapped);
+        if (mapped) syncUserToBackend(mapped);
       })
       .finally(() => {
         if (active) setAuthLoading(false);
@@ -70,7 +92,9 @@ export default function AuthProvider({ children }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      setCurrentUser(session ? mapSupabaseSession(session) : null);
+      const mapped = session ? mapSupabaseSession(session) : null;
+      setCurrentUser(mapped);
+      if (mapped) syncUserToBackend(mapped);
       setAuthLoading(false);
     });
 

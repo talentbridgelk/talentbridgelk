@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import Profile from '../models/Profile.js'
 import Job from '../models/Job.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
+import { syncRoleCollection } from '../utils/syncRoleProfile.js'
 
 const router = Router()
 const MAX_CV_BYTES = 2 * 1024 * 1024 // 2MB
@@ -16,6 +17,42 @@ router.get('/me', async (req, res, next) => {
     if (!profile) {
       return res.status(404).json({ message: 'Profile not found.' })
     }
+    return res.json(profile)
+  } catch (err) {
+    return next(err)
+  }
+})
+
+// POST /api/profile/sync — Sync authenticated user into `profiles` AND separate role collection (`students` / `employers` / `admins`)
+router.post('/sync', async (req, res, next) => {
+  try {
+    const { name, organization, provider } = req.body || {}
+    const role = ['student', 'employer', 'admin'].includes(req.user.role)
+      ? req.user.role
+      : 'student'
+
+    const updates = {
+      email: req.user.email,
+      ...(name ? { name: String(name).trim() } : {}),
+      ...(role === 'employer' && organization ? { companyName: String(organization).trim() } : {}),
+      ...(role === 'student' && organization ? { university: String(organization).trim() } : {}),
+    }
+
+    const profile = await Profile.findOneAndUpdate(
+      { userId: req.user.id },
+      {
+        $set: updates,
+        $setOnInsert: {
+          userId: req.user.id,
+          role,
+          isVerified: role !== 'employer',
+          isActive: true,
+        },
+      },
+      { new: true, upsert: true }
+    ).lean()
+
+    await syncRoleCollection({ ...profile, provider: provider || 'email' })
     return res.json(profile)
   } catch (err) {
     return next(err)
@@ -50,6 +87,7 @@ router.put('/me', async (req, res, next) => {
       { new: true, upsert: true, runValidators: true }
     ).lean()
 
+    await syncRoleCollection(profile)
     return res.json(profile)
   } catch (err) {
     return next(err)
