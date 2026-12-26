@@ -9,16 +9,7 @@ import {
 import toast from 'react-hot-toast'
 import { Link, useParams } from 'react-router-dom'
 import { apiFetch } from '../../api.js'
-import {unique} from './data/skillMatch.js'
-import { getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
-
-const SKILL_RESOURCES = {
-  docker: 'https://docs.docker.com/get-started/',
-  git: 'https://git-scm.com/book/en/v2',
-  linux: 'https://ubuntu.com/tutorials/command-line-for-beginners',
-  networking: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview',
-  python: 'https://docs.python.org/3/tutorial/',
-}
+import { unique, key as skillKey, getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
 
 function readSavedJobs(key) {
   try {
@@ -44,6 +35,7 @@ function formatDate(value) {
 export default function JobDetails() {
   const { id } = useParams()
   const [job, setJob] = useState(null)
+  const [resourceMap, setResourceMap] = useState(() => Object.create(null))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const study = useStudy()
@@ -64,16 +56,25 @@ export default function JobDetails() {
     setError('')
     setJob(null)
 
-    apiFetch(`/jobs/${id}`)
-      .then((data) => {
-        if (active) {
-          setJob({
-            ...data,
-            id: data._id || data.id || id,
-            description: data.description || data.overview || '',
-            skills: unique(data.skills),
-          })
+    Promise.all([
+      apiFetch(`/jobs/${id}`),
+      apiFetch('/roadmap/resources').catch(() => []),
+    ])
+      .then(([data, resources]) => {
+        if (!active) return
+        setJob({
+          ...data,
+          id: data._id || data.id || id,
+          description: data.description || data.overview || '',
+          skills: unique(Array.isArray(data.skills) ? data.skills : []),
+        })
+        const map = Object.create(null)
+        if (Array.isArray(resources)) {
+          for (const r of resources) {
+            if (r?.skill && /^https:\/\//i.test(r.url)) map[skillKey(r.skill)] = r.url
+          }
         }
+        setResourceMap(map)
       })
       .catch((requestError) => {
         if (active) setError(requestError.message || 'Unable to load this job.')
@@ -250,7 +251,7 @@ export default function JobDetails() {
                     <li key={skill}>
                       <a
                         className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0c15] p-3 text-sm text-violet-200 hover:border-violet-400"
-                        href={SKILL_RESOURCES[skill.toLowerCase()] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
+                        href={resourceMap[skillKey(skill)] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

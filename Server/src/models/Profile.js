@@ -39,7 +39,14 @@ const profileSchema = new mongoose.Schema(
     cvPath: { type: String, trim: true, default: '' },
     cvUrl: { type: String, trim: true, default: '' },
     isVerified: { type: Boolean, default: false },
+    verificationStatus: {
+      type: String,
+      enum: ['Pending', 'Verified', 'Rejected'],
+      default: 'Pending',
+    },
+    decisionReason: { type: String, trim: true, default: '' },
     isActive: { type: Boolean, default: true },
+    suspensionReason: { type: String, trim: true, default: '' },
     savedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Job' }],
   },
   { timestamps: true }
