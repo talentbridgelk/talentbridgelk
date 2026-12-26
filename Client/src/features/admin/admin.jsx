@@ -107,12 +107,14 @@ export default function Admin() {
   const [applications, setApplications] = useState([]);
   const [auditLog, setAuditLog] = useState([]);
 
+  const getAdminHeaders = () => ({
+    "x-user-id": currentUser?.id || "usr-admin-1",
+    "x-user-role": "admin",
+    "x-user-email": currentUser?.email || "admin@talentbridgelk.lk",
+  });
+
   useEffect(() => {
-    const adminHeaders = {
-      "x-user-id": currentUser?.id || "usr-admin-1",
-      "x-user-role": "admin",
-      "x-user-email": currentUser?.email || "admin@talentbridgelk.lk",
-    };
+    const adminHeaders = getAdminHeaders();
     let active = true;
 
     Promise.all([
@@ -132,7 +134,7 @@ export default function Admin() {
           applicants: j.applicantCount ?? 0,
           status: j.isOpen === false ? "Removed" : "Active",
           postedDate: j.createdAt ? j.createdAt.slice(0, 10) : "",
-          moderationReason: "",
+          moderationReason: j.moderationReason || "",
         }));
 
         const allProfiles = Array.isArray(usersData) ? usersData : [];
@@ -147,8 +149,12 @@ export default function Admin() {
             registrationNo: e.registrationNo || "",
             website: e.website || "",
             submittedDate: e.createdAt ? e.createdAt.slice(0, 10) : "",
-            status: e.isVerified ? "Verified" : "Pending",
-            decisionReason: "",
+            status: e.verificationStatus
+              ? e.verificationStatus
+              : e.isVerified
+                ? "Verified"
+                : "Pending",
+            decisionReason: e.decisionReason || "",
           }));
 
         const mappedUsers = allProfiles.map((u) => ({
@@ -164,7 +170,7 @@ export default function Admin() {
               : "Student",
           status: u.isActive === false ? "Suspended" : "Active",
           joinedDate: u.createdAt ? u.createdAt.slice(0, 10) : "",
-          moderationReason: "",
+          suspensionReason: u.suspensionReason || "",
         }));
 
         const mappedApps = (Array.isArray(appsData) ? appsData : []).map((a) => ({
@@ -339,48 +345,70 @@ export default function Admin() {
     });
   }
 
-  function handleRestoreJob(job) {
+  async function handleRestoreJob(job) {
     const error = validateJobAction({ action: "restore", job });
     if (error) {
       toast.error(error);
       return;
     }
 
-    setJobs((prev) =>
-      prev.map((item) =>
-        item.id === job.id
-          ? { ...item, status: "Active", moderationReason: "" }
-          : item,
-      ),
-    );
-    appendAuditEntry(
-      "Job Restored",
-      `${job.title} (${job.employer})`,
-      "Listing reviewed and restored to active job listings.",
-    );
-    toast.success(`Restored "${job.title}".`);
+    try {
+      await apiFetch(`/admin/jobs/${job.id}/status`, {
+        method: "PATCH",
+        headers: getAdminHeaders(),
+        body: { isOpen: true, moderationReason: "" },
+      });
+      setJobs((prev) =>
+        prev.map((item) =>
+          item.id === job.id
+            ? { ...item, status: "Active", moderationReason: "" }
+            : item,
+        ),
+      );
+      appendAuditEntry(
+        "Job Restored",
+        `${job.title} (${job.employer})`,
+        "Listing reviewed and restored to active job listings.",
+      );
+      toast.success(`Restored "${job.title}".`);
+    } catch (err) {
+      toast.error(err.message || "Failed to restore job listing.");
+    }
   }
 
-  function handleVerifyEmployer(employer) {
+  async function handleVerifyEmployer(employer) {
     const error = validateEmployerDecision({ action: "verify", employer });
     if (error) {
       toast.error(error);
       return;
     }
 
-    setEmployers((prev) =>
-      prev.map((item) =>
-        item.id === employer.id
-          ? { ...item, status: "Verified", decisionReason: "" }
-          : item,
-      ),
-    );
-    appendAuditEntry(
-      "Employer Verified",
-      employer.name,
-      `Organization verified (${employer.registrationNo}).`,
-    );
-    toast.success(`${employer.name} has been verified.`);
+    try {
+      await apiFetch(`/admin/users/${encodeURIComponent(employer.id)}/verify`, {
+        method: "PATCH",
+        headers: getAdminHeaders(),
+        body: {
+          isVerified: true,
+          verificationStatus: "Verified",
+          decisionReason: "",
+        },
+      });
+      setEmployers((prev) =>
+        prev.map((item) =>
+          item.id === employer.id
+            ? { ...item, status: "Verified", decisionReason: "" }
+            : item,
+        ),
+      );
+      appendAuditEntry(
+        "Employer Verified",
+        employer.name,
+        `Organization verified (${employer.registrationNo || "N/A"}).`,
+      );
+      toast.success(`${employer.name} has been verified.`);
+    } catch (err) {
+      toast.error(err.message || "Failed to verify employer.");
+    }
   }
 
   function openRejectEmployerModal(employer) {
@@ -429,95 +457,126 @@ export default function Admin() {
     });
   }
 
-  function handleReactivateUser(user) {
+  async function handleReactivateUser(user) {
     const error = validateUserAction({ action: "reactivate", user });
     if (error) {
       toast.error(error);
       return;
     }
 
-    setUsers((prev) =>
-      prev.map((item) =>
-        item.id === user.id
-          ? { ...item, status: "Active", suspensionReason: "" }
-          : item,
-      ),
-    );
-    appendAuditEntry(
-      "User Reactivated",
-      user.name,
-      "Account reviewed and reactivated by administrator.",
-    );
-    toast.success(`Reactivated ${user.name}.`);
-  }
-
-  function handleConfirmModalAction(reason) {
-    if (!actionModal) return;
-    const { type, record } = actionModal;
-
-    if (type === "removeJob") {
-      const error = validateJobAction({ action: "remove", job: record, reason });
-      if (error) {
-        toast.error(error);
-        return;
-      }
-
-      setJobs((prev) =>
+    try {
+      await apiFetch(`/admin/users/${encodeURIComponent(user.id)}/active`, {
+        method: "PATCH",
+        headers: getAdminHeaders(),
+        body: { isActive: true, suspensionReason: "" },
+      });
+      setUsers((prev) =>
         prev.map((item) =>
-          item.id === record.id
-            ? { ...item, status: "Removed", moderationReason: reason }
+          item.id === user.id
+            ? { ...item, status: "Active", suspensionReason: "" }
             : item,
         ),
       );
       appendAuditEntry(
-        "Job Removed",
-        `${record.title} (${record.employer})`,
-        reason,
+        "User Reactivated",
+        user.name,
+        "Account reviewed and reactivated by administrator.",
       );
-      toast.success(`Removed "${record.title}" (demo mode).`);
-    } else if (type === "rejectEmployer") {
-      const error = validateEmployerDecision({
-        action: "reject",
-        employer: record,
-        reason,
-      });
-      if (error) {
-        toast.error(error);
-        return;
-      }
-
-      setEmployers((prev) =>
-        prev.map((item) =>
-          item.id === record.id
-            ? { ...item, status: "Rejected", decisionReason: reason }
-            : item,
-        ),
-      );
-      appendAuditEntry("Employer Rejected", record.name, reason);
-      toast.success(`Rejected verification for ${record.name}.`);
-    } else if (type === "suspendUser") {
-      const error = validateUserAction({
-        action: "suspend",
-        user: record,
-        reason,
-      });
-      if (error) {
-        toast.error(error);
-        return;
-      }
-
-      setUsers((prev) =>
-        prev.map((item) =>
-          item.id === record.id
-            ? { ...item, status: "Suspended", suspensionReason: reason }
-            : item,
-        ),
-      );
-      appendAuditEntry("User Suspended", record.name, reason);
-      toast.success(`Suspended ${record.name}.`);
+      toast.success(`Reactivated ${user.name}.`);
+    } catch (err) {
+      toast.error(err.message || "Failed to reactivate user.");
     }
+  }
 
-    setActionModal(null);
+  async function handleConfirmModalAction(reason) {
+    if (!actionModal) return;
+    const { type, record } = actionModal;
+
+    try {
+      if (type === "removeJob") {
+        const error = validateJobAction({ action: "remove", job: record, reason });
+        if (error) {
+          toast.error(error);
+          return;
+        }
+
+        await apiFetch(`/admin/jobs/${record.id}/status`, {
+          method: "PATCH",
+          headers: getAdminHeaders(),
+          body: { isOpen: false, moderationReason: reason },
+        });
+        setJobs((prev) =>
+          prev.map((item) =>
+            item.id === record.id
+              ? { ...item, status: "Removed", moderationReason: reason }
+              : item,
+          ),
+        );
+        appendAuditEntry(
+          "Job Removed",
+          `${record.title} (${record.employer})`,
+          reason,
+        );
+        toast.success(`Removed "${record.title}".`);
+      } else if (type === "rejectEmployer") {
+        const error = validateEmployerDecision({
+          action: "reject",
+          employer: record,
+          reason,
+        });
+        if (error) {
+          toast.error(error);
+          return;
+        }
+
+        await apiFetch(`/admin/users/${encodeURIComponent(record.id)}/verify`, {
+          method: "PATCH",
+          headers: getAdminHeaders(),
+          body: {
+            isVerified: false,
+            verificationStatus: "Rejected",
+            decisionReason: reason,
+          },
+        });
+        setEmployers((prev) =>
+          prev.map((item) =>
+            item.id === record.id
+              ? { ...item, status: "Rejected", decisionReason: reason }
+              : item,
+          ),
+        );
+        appendAuditEntry("Employer Rejected", record.name, reason);
+        toast.success(`Rejected verification for ${record.name}.`);
+      } else if (type === "suspendUser") {
+        const error = validateUserAction({
+          action: "suspend",
+          user: record,
+          reason,
+        });
+        if (error) {
+          toast.error(error);
+          return;
+        }
+
+        await apiFetch(`/admin/users/${encodeURIComponent(record.id)}/active`, {
+          method: "PATCH",
+          headers: getAdminHeaders(),
+          body: { isActive: false, suspensionReason: reason },
+        });
+        setUsers((prev) =>
+          prev.map((item) =>
+            item.id === record.id
+              ? { ...item, status: "Suspended", suspensionReason: reason }
+              : item,
+          ),
+        );
+        appendAuditEntry("User Suspended", record.name, reason);
+        toast.success(`Suspended ${record.name}.`);
+      }
+      setActionModal(null);
+    } catch (err) {
+      toast.error(err.message || "Failed to save change to database.");
+    }
   }
 
   const latestAudit = auditLog[0] || null;
@@ -1216,7 +1275,7 @@ export default function Admin() {
             )}
           </p>
           <p className="shrink-0 text-slate-500">
-            Demo mode • Connect authenticated admin API for persistence
+            Connected to MongoDB Atlas • Live data
           </p>
         </section>
       </div>

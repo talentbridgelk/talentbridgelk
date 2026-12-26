@@ -89,7 +89,7 @@ export default function Navbar() {
           <div className="flex items-center gap-2 border border-white/10 bg-[#171722] px-3 py-2">
             <Shield size={15} className="text-emerald-400" />
             <span className="text-sm font-semibold text-slate-200">
-              CloudNova Lanka
+              {currentUser?.organization || currentUser?.name || currentUser?.email || "Employer"}
             </span>
           </div>
         </nav>

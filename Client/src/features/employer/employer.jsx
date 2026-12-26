@@ -1,6 +1,84 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { apiFetch } from "../../api.js";
+import { useAuth } from "../auth/authState.js";
 
 export default function EmployerDashboard() {
+  const { currentUser } = useAuth();
+  const [activeTab, setActiveTab] = useState("Applicants");
+  const [jobForm, setJobForm] = useState({
+    title: "",
+    type: "",
+    location: "",
+    description: "",
+    requirements: "",
+  });
+  const [jobs, setJobs] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+
+  const getEmployerHeaders = () => ({
+    "x-user-id": currentUser?.id || "",
+    "x-user-email": currentUser?.email || "",
+    "x-user-role": "employer",
+  });
+
+  useEffect(() => {
+    if (!currentUser?.id) return undefined;
+    let active = true;
+    const headers = getEmployerHeaders();
+
+    apiFetch("/employer/jobs", { headers })
+      .then(async (jobsData) => {
+        if (!active) return;
+        const jobList = Array.isArray(jobsData) ? jobsData : [];
+
+        const applicantLists = await Promise.all(
+          jobList.map((j) =>
+            apiFetch(`/employer/jobs/${j._id}/applicants`, { headers }).catch(
+              () => [],
+            ),
+          ),
+        );
+        if (!active) return;
+
+        const mappedJobs = jobList.map((j, idx) => ({
+          id: j._id,
+          title: j.title,
+          type: j.type || "Internship",
+          applications: Array.isArray(applicantLists[idx])
+            ? applicantLists[idx].length
+            : 0,
+          status: j.isOpen === false ? "Closed" : "Active",
+        }));
+
+        const mappedCandidates = applicantLists.flatMap((list, idx) =>
+          (Array.isArray(list) ? list : []).map((app) => ({
+            id: app._id,
+            jobId: jobList[idx]?._id,
+            jobTitle: jobList[idx]?.title || "",
+            name: app.studentName || app.studentEmail,
+            university: app.university || "—",
+            match: "—",
+            status: app.status
+              ? app.status.charAt(0).toUpperCase() +
+                app.status.slice(1).toLowerCase()
+              : "Pending",
+          })),
+        );
+
+        setJobs(mappedJobs);
+        setCandidates(mappedCandidates);
+      })
+      .catch((err) => {
+        if (!active) return;
+        toast.error(err.message || "Unable to load employer dashboard data.");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
+
   const handleExportApplicants = () => {
     const headers = ["Candidate", "University", "Skill Match", "Status"];
 
@@ -30,7 +108,8 @@ export default function EmployerDashboard() {
 
     URL.revokeObjectURL(url);
   };
-  const handlePublishJob = (e) => {
+
+  const handlePublishJob = async (e) => {
     e.preventDefault();
 
     if (
@@ -40,89 +119,79 @@ export default function EmployerDashboard() {
       !jobForm.description.trim() ||
       !jobForm.requirements.trim()
     ) {
-      alert("Please complete all fields.");
+      toast.error("Please complete all fields.");
       return;
     }
 
-    setJobs((previousJobs) => [
-      ...previousJobs,
-      {
-        title: jobForm.title,
-        type: jobForm.type,
-        applications: 0,
-        status: "Active",
-      },
-    ]);
+    try {
+      const created = await apiFetch("/employer/jobs", {
+        method: "POST",
+        headers: getEmployerHeaders(),
+        body: {
+          title: jobForm.title.trim(),
+          company:
+            currentUser?.organization ||
+            currentUser?.name ||
+            currentUser?.email ||
+            "Employer",
+          type: jobForm.type,
+          location: jobForm.location.trim(),
+          description: jobForm.description.trim(),
+          skills: jobForm.requirements
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          isOpen: true,
+        },
+      });
 
-    setJobForm({
-      title: "",
-      type: "",
-      location: "",
-      description: "",
-      requirements: "",
-    });
+      setJobs((previousJobs) => [
+        {
+          id: created._id,
+          title: created.title,
+          type: created.type,
+          applications: 0,
+          status: "Active",
+        },
+        ...previousJobs,
+      ]);
 
-    setActiveTab("My Listings");
+      setJobForm({
+        title: "",
+        type: "",
+        location: "",
+        description: "",
+        requirements: "",
+      });
+
+      toast.success("Job published to database!");
+      setActiveTab("My Listings");
+    } catch (err) {
+      toast.error(err.message || "Failed to publish job.");
+    }
   };
-  const [activeTab, setActiveTab] = useState("Applicants");
-  const [jobForm, setJobForm] = useState({
-    title: "",
-    type: "",
-    location: "",
-    description: "",
-    requirements: "",
-  });
-  const [jobs, setJobs] = useState([
-    {
-      title: "Frontend Developer Intern",
-      type: "Internship",
-      applications: 24,
-      status: "Active",
-    },
-    {
-      title: "Backend Developer",
-      type: "Full-time",
-      applications: 18,
-      status: "Active",
-    },
-    {
-      title: "UI/UX Designer Intern",
-      type: "Internship",
-      applications: 12,
-      status: "Closed",
-    },
-  ]);
-  const [candidates, setCandidates] = useState([
-    {
-      id: 1,
-      name: "Kasun Perera",
-      university: "University of Colombo",
-      match: "92%",
-      status: "Shortlisted",
-    },
-    {
-      id: 2,
-      name: "Nethmi Fernando",
-      university: "University of Moratuwa",
-      match: "85%",
-      status: "Pending",
-    },
-    {
-      id: 3,
-      name: "Tharindu Silva",
-      university: "University of Kelaniya",
-      match: "78%",
-      status: "Reviewed",
-    },
-  ]);
-  const updateCandidateStatus = (candidateId, newStatus) => {
-    setCandidates((previousCandidates) =>
-      previousCandidates.map((candidate) =>
-        candidate.id === candidateId
-          ? { ...candidate, status: newStatus }
-          : candidate,
-      ),
-    );
+
+  const updateCandidateStatus = async (candidateId, newStatus) => {
+    const apiStatus = String(newStatus || "").toLowerCase();
+    try {
+      if (apiStatus === "shortlisted" || apiStatus === "rejected") {
+        await apiFetch(`/employer/applications/${candidateId}/status`, {
+          method: "PATCH",
+          headers: getEmployerHeaders(),
+          body: { status: apiStatus },
+        });
+      }
+      setCandidates((previousCandidates) =>
+        previousCandidates.map((candidate) =>
+          candidate.id === candidateId
+            ? { ...candidate, status: newStatus }
+            : candidate,
+        ),
+      );
+      toast.success(`Applicant marked as ${newStatus}.`);
+    } catch (err) {
+      toast.error(err.message || "Failed to update applicant status.");
+    }
   };
   return (
     <div className="min-h-screen bg-[#0b0b14] text-white ">
