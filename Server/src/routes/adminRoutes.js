@@ -8,6 +8,7 @@ import Job from '../models/Job.js'
 import Application from '../models/Application.js'
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js'
 import { syncRoleCollection, syncSupabaseUsersToMongo } from '../utils/syncRoleProfile.js'
+import { sendEmail } from '../config/mailer.js'
 
 const router = Router()
 
@@ -22,6 +23,7 @@ router.get('/stats', async (_req, res, next) => {
       employers,
       admins,
       pendingVerifications,
+      pendingJobs,
       totalJobs,
       openJobs,
       totalApplications,
@@ -30,9 +32,10 @@ router.get('/stats', async (_req, res, next) => {
       Student.countDocuments(),
       Employer.countDocuments(),
       Admin.countDocuments(),
-      Employer.countDocuments({ isVerified: false }),
+      Employer.countDocuments({ isVerified: false, verificationStatus: { $ne: 'Rejected' } }),
+      Job.countDocuments({ reviewStatus: 'Pending' }),
       Job.countDocuments(),
-      Job.countDocuments({ isOpen: true }),
+      Job.countDocuments({ isOpen: true, reviewStatus: 'Approved' }),
       Application.countDocuments(),
     ])
 
@@ -42,6 +45,7 @@ router.get('/stats', async (_req, res, next) => {
       employers,
       admins,
       pendingVerifications,
+      pendingJobs,
       totalJobs,
       openJobs,
       totalApplications,
@@ -155,6 +159,27 @@ router.patch('/jobs/:id/status', async (req, res, next) => {
     if (!job) {
       return res.status(404).json({ message: 'Job not found.' })
     }
+
+    // Best-effort email notification to employer about approval/rejection
+    Profile.findOne({ userId: job.postedBy })
+      .lean()
+      .then((employer) => {
+        if (!employer?.email) return
+        if (reviewStatus === 'Approved' && isOpen) {
+          sendEmail({
+            to: employer.email,
+            subject: `Job Approved & Published — ${job.title}`,
+            text: `Great news! Your job posting "${job.title}" at ${job.company} has been approved by an administrator and is now live on TalentBridgeLK Jobs & Interns.`,
+          })
+        } else if (reviewStatus === 'Rejected') {
+          sendEmail({
+            to: employer.email,
+            subject: `Job Posting Rejected — ${job.title}`,
+            text: `Your job posting "${job.title}" at ${job.company} was not approved.${moderationReason ? ` Reason: ${moderationReason}` : ''}`,
+          })
+        }
+      })
+      .catch(() => {})
 
     return res.json(job)
   } catch (err) {

@@ -70,6 +70,33 @@ export default function EmployerDashboard() {
         });
         setJobs(normalizedJobs);
 
+        // Notify employer when a job posting has been approved or rejected since last check
+        try {
+          const seenKey = `tblk.employer.jobNotifications.${currentUser.id}`;
+          const prevMap = JSON.parse(window.localStorage.getItem(seenKey) || "{}");
+          const nextMap = { ...prevMap };
+          for (const job of normalizedJobs) {
+            const lastStatus = prevMap[job.id];
+            if (lastStatus !== job.status) {
+              if (job.status === "Published") {
+                toast.success(
+                  `"${job.title}" has been approved and published live on Jobs & Interns!`,
+                );
+              } else if (job.status === "Rejected") {
+                toast.error(
+                  `"${job.title}" was rejected by admin.${
+                    job.moderationReason ? ` Reason: ${job.moderationReason}` : ""
+                  }`,
+                );
+              }
+            }
+            nextMap[job.id] = job.status;
+          }
+          window.localStorage.setItem(seenKey, JSON.stringify(nextMap));
+        } catch {
+          // ignore storage errors
+        }
+
         const applicantGroups = await Promise.all(
           normalizedJobs.map(async (job) => {
             try {
@@ -378,12 +405,28 @@ export default function EmployerDashboard() {
           </div>
         )}
         {!loading &&
+          jobs.some((j) => j.status === "Pending Review") && (
+            <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-sm text-amber-200">
+              ⏳{" "}
+              <strong className="font-semibold">
+                {jobs.filter((j) => j.status === "Pending Review").length} job
+                posting(s) in waiting list
+              </strong>{" "}
+              — awaiting administrator review before appearing on Jobs &amp;
+              Interns.
+            </div>
+          )}
+        {!loading &&
           isEmployerVerified &&
           jobs.some((j) => j.status === "Published") && (
             <div className="mb-6 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-5 py-3 text-sm text-emerald-200">
-              ✓{" "}
-              {jobs.filter((j) => j.status === "Published").length} job posting(s)
-              approved and published live to students.
+              ✓ Approved &amp; published live on Jobs &amp; Interns:{" "}
+              <strong>
+                {jobs
+                  .filter((j) => j.status === "Published")
+                  .map((j) => j.title)
+                  .join(", ")}
+              </strong>
             </div>
           )}
         {error && (

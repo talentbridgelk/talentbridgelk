@@ -224,12 +224,14 @@ export default function Admin() {
     const pendingVerifications = employers.filter(
       (emp) => emp.status === "Pending",
     ).length;
+    const pendingJobs = jobs.filter((job) => job.status === "Pending").length;
 
     return {
       totalUsers: users.length,
       activeJobs: activeJobsList.length,
       applications: totalApplications,
       pendingVerifications,
+      pendingJobs,
     };
   }, [jobs, employers, users, applications]);
 
@@ -699,21 +701,21 @@ export default function Admin() {
             </span>
           </button>
 
-          {/* Pending verifications */}
+          {/* Pending job postings */}
           <button
             type="button"
             onClick={() => {
-              setActiveTab("employers");
-              setEmployerStatusFilter("Pending");
+              setActiveTab("jobs");
+              setJobStatusFilter("Pending");
             }}
             className="flex items-center justify-between rounded-2xl border border-[#2c293e] bg-[#161522] p-5 text-left transition hover:border-amber-500/40 focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             <div>
               <p className="text-xs font-medium text-[#b1afc5]">
-                Pending verifications
+                Pending job postings
               </p>
               <p className="mt-1.5 text-3xl font-bold text-[#f7bc65] tabular-nums">
-                {stats.pendingVerifications}
+                {stats.pendingJobs}
               </p>
             </div>
             <span className="grid size-12 place-items-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-[#f7bc65]">
@@ -747,6 +749,17 @@ export default function Admin() {
                   }`}
                 >
                   {tab.label}
+                  {tab.id === "jobs" && stats.pendingJobs > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                        isSelected
+                          ? "bg-white/20 text-white"
+                          : "bg-amber-500/15 text-[#f7bc65]"
+                      }`}
+                    >
+                      {stats.pendingJobs}
+                    </span>
+                  )}
                   {tab.id === "employers" && stats.pendingVerifications > 0 && (
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
