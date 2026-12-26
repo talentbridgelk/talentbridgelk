@@ -98,7 +98,7 @@ export default function Admin() {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("jobs");
   const [rawFilter, setRawFilter] = useState("");
-  const [jobStatusFilter, setJobStatusFilter] = useState("Active");
+  const [jobStatusFilter, setJobStatusFilter] = useState("All");
   const [employerStatusFilter, setEmployerStatusFilter] = useState("All");
 
   const [jobs, setJobs] = useState([]);
@@ -125,17 +125,27 @@ export default function Admin() {
       .then(([jobsData, usersData, appsData]) => {
         if (!active) return;
 
-        const mappedJobs = (Array.isArray(jobsData) ? jobsData : []).map((j) => ({
-          id: j._id || j.id,
-          title: j.title,
-          employer: j.company,
-          location: j.location || "Remote",
-          workMode: j.workMode || "Hybrid",
-          applicants: j.applicantCount ?? 0,
-          status: j.isOpen === false ? "Removed" : "Active",
-          postedDate: j.createdAt ? j.createdAt.slice(0, 10) : "",
-          moderationReason: j.moderationReason || "",
-        }));
+        const mappedJobs = (Array.isArray(jobsData) ? jobsData : []).map((j) => {
+          const reviewStatus = j.reviewStatus || (j.isOpen ? "Approved" : "Pending");
+          const status =
+            reviewStatus === "Pending"
+              ? "Pending"
+              : reviewStatus === "Approved" && j.isOpen !== false
+                ? "Active"
+                : "Removed";
+          return {
+            id: j._id || j.id,
+            title: j.title,
+            employer: j.company,
+            location: j.location || "Remote",
+            workMode: j.workMode || "Hybrid",
+            applicants: j.applicantCount ?? 0,
+            reviewStatus,
+            status,
+            postedDate: j.createdAt ? j.createdAt.slice(0, 10) : "",
+            moderationReason: j.moderationReason || "",
+          };
+        });
 
         const allProfiles = Array.isArray(usersData) ? usersData : [];
         const mappedEmployers = allProfiles
@@ -324,10 +334,8 @@ export default function Admin() {
   }
 
   function openRemoveJobModal(job) {
-    const guardError =
-      job.status !== "Active" ? "Only active listings can be removed." : "";
-    if (guardError) {
-      toast.error(guardError);
+    if (job.status === "Removed") {
+      toast.error("This listing has already been removed.");
       return;
     }
 
@@ -335,44 +343,51 @@ export default function Admin() {
       key: `remove-job-${job.id}-${Date.now()}`,
       type: "removeJob",
       record: job,
-      title: "Remove job listing",
+      title: job.status === "Pending" ? "Reject job listing" : "Remove job listing",
       description:
-        "This hides the vacancy from student search results until restored.",
+        "This hides the vacancy from student search results until approved/restored.",
       targetName: job.title,
       targetMeta: `${job.employer} • ${job.location} • ${job.applicants} applicants`,
-      confirmLabel: "Confirm removal",
+      confirmLabel: job.status === "Pending" ? "Confirm rejection" : "Confirm removal",
       presets: REASON_PRESETS.removeJob,
     });
   }
 
   async function handleRestoreJob(job) {
-    const error = validateJobAction({ action: "restore", job });
-    if (error) {
-      toast.error(error);
-      return;
-    }
+    const isApproving = job.status === "Pending";
 
     try {
       await apiFetch(`/admin/jobs/${job.id}/status`, {
         method: "PATCH",
         headers: getAdminHeaders(),
-        body: { isOpen: true, moderationReason: "" },
+        body: { isOpen: true, reviewStatus: "Approved", moderationReason: "" },
       });
       setJobs((prev) =>
         prev.map((item) =>
           item.id === job.id
-            ? { ...item, status: "Active", moderationReason: "" }
+            ? {
+                ...item,
+                status: "Active",
+                reviewStatus: "Approved",
+                moderationReason: "",
+              }
             : item,
         ),
       );
       appendAuditEntry(
-        "Job Restored",
+        isApproving ? "Job Approved & Published" : "Job Restored",
         `${job.title} (${job.employer})`,
-        "Listing reviewed and restored to active job listings.",
+        isApproving
+          ? "Listing approved by administrator and published live."
+          : "Listing reviewed and restored to active job listings.",
       );
-      toast.success(`Restored "${job.title}".`);
+      toast.success(
+        isApproving
+          ? `Approved and published "${job.title}".`
+          : `Restored "${job.title}".`,
+      );
     } catch (err) {
-      toast.error(err.message || "Failed to restore job listing.");
+      toast.error(err.message || "Failed to update job listing.");
     }
   }
 
@@ -494,30 +509,33 @@ export default function Admin() {
 
     try {
       if (type === "removeJob") {
-        const error = validateJobAction({ action: "remove", job: record, reason });
-        if (error) {
-          toast.error(error);
-          return;
-        }
-
         await apiFetch(`/admin/jobs/${record.id}/status`, {
           method: "PATCH",
           headers: getAdminHeaders(),
-          body: { isOpen: false, moderationReason: reason },
+          body: { isOpen: false, reviewStatus: "Rejected", moderationReason: reason },
         });
         setJobs((prev) =>
           prev.map((item) =>
             item.id === record.id
-              ? { ...item, status: "Removed", moderationReason: reason }
+              ? {
+                  ...item,
+                  status: "Removed",
+                  reviewStatus: "Rejected",
+                  moderationReason: reason,
+                }
               : item,
           ),
         );
         appendAuditEntry(
-          "Job Removed",
+          record.status === "Pending" ? "Job Rejected" : "Job Removed",
           `${record.title} (${record.employer})`,
           reason,
         );
-        toast.success(`Removed "${record.title}".`);
+        toast.success(
+          record.status === "Pending"
+            ? `Rejected "${record.title}".`
+            : `Removed "${record.title}".`,
+        );
       } else if (type === "rejectEmployer") {
         const error = validateEmployerDecision({
           action: "reject",
@@ -798,7 +816,7 @@ export default function Admin() {
                 listing{filteredJobs.length === 1 ? "" : "s"}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {["Active", "Removed", "All"].map((status) => (
+                {["Pending", "Active", "Removed", "All"].map((status) => (
                   <button
                     key={status}
                     type="button"
@@ -810,6 +828,12 @@ export default function Admin() {
                     }`}
                   >
                     {status}
+                    {status === "Pending" &&
+                      jobs.filter((j) => j.status === "Pending").length > 0 && (
+                        <span className="ml-1.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                          {jobs.filter((j) => j.status === "Pending").length}
+                        </span>
+                      )}
                   </button>
                 ))}
               </div>
@@ -933,7 +957,25 @@ export default function Admin() {
                           </td>
                         )}
                         <td className="px-6 py-4 text-right">
-                          {job.status === "Active" ? (
+                          {job.status === "Pending" ? (
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleRestoreJob(job)}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-[#60e2b5] transition hover:bg-emerald-500/20 focus-visible:outline-2 focus-visible:outline-emerald-400"
+                              >
+                                <CheckCircle2 size={13} />
+                                Approve &amp; Publish
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openRemoveJobModal(job)}
+                                className="inline-flex items-center justify-center rounded-lg border border-rose-500/25 bg-rose-950/60 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-900/70 focus-visible:outline-2 focus-visible:outline-rose-400"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : job.status === "Active" ? (
                             <button
                               type="button"
                               onClick={() => openRemoveJobModal(job)}

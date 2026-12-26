@@ -31,7 +31,12 @@ const jobSchema = new mongoose.Schema(
       default: [],
       set: normalizeSkills,
     },
-    isOpen: { type: Boolean, default: true },
+    isOpen: { type: Boolean, default: false },
+    reviewStatus: {
+      type: String,
+      enum: ['Pending', 'Approved', 'Rejected'],
+      default: 'Pending',
+    },
     moderationReason: { type: String, trim: true, default: '' },
     // Owner's userId (UUID from Supabase Auth later, or dev header for now)
     postedBy: { type: String, required: true, trim: true },

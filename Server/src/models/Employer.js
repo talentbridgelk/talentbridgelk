@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 const employerSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, unique: true, trim: true },
-    email: { type: String, required: true, trim: true, lowercase: true },
+    email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     name: { type: String, trim: true, default: '' },
     companyName: { type: String, trim: true, default: '' },
     industry: { type: String, trim: true, default: '' },
