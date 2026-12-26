@@ -38,12 +38,20 @@ export default function UndergraduateDashboard() {
               key={stat.label}
               className="rounded-2xl border border-white/10 bg-[#141421] p-6"
             >
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between">
                 <p className="text-sm font-medium text-gray-400">
                   {stat.label}
                 </p>
 
-                <span className="text-lg text-purple-400">
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${
+                    stat.color === "green"
+                      ? "bg-emerald-500/10 text-emerald-400"
+                      : stat.color === "gray"
+                        ? "bg-white/5 text-gray-400"
+                        : "bg-purple-500/10 text-purple-400"
+                  }`}
+                >
                   {stat.icon === "send" && "➤"}
                   {stat.icon === "circle-check" && "✓"}
                   {stat.icon === "bookmark" && "▣"}
@@ -51,7 +59,17 @@ export default function UndergraduateDashboard() {
                 </span>
               </div>
 
-              <h2 className="text-3xl font-bold text-white">{stat.value}</h2>
+              <h2
+                className={`text-2xl font-bold ${
+                  stat.color === "green"
+                    ? "text-emerald-300"
+                    : stat.color === "purple"
+                      ? "text-purple-300"
+                      : "text-white"
+                }`}
+              >
+                {stat.value}
+              </h2>
             </div>
           ))}
         </section>
