@@ -157,16 +157,26 @@ function SkillDetails({ skill, done, toggle }) {
       </div>
       <h3>Why it matters</h3><p>{skill.why}</p>
       <h3>Try it yourself</h3><p>{skill.task}</p>
+      {validResource(skill.url) ? <>
       <h3>Free learning resource</h3>
       <a href={skill.url} target="_blank" rel="noopener noreferrer" className="rm-resource">
         <Icon name="book" /><span>{new URL(skill.url).hostname.replace(/^www\./, '')}</span>
         <Icon name="external" size={16} /><span className="sr-only">opens in a new tab</span>
       </a>
+      </> : <p>No learning link is available yet. Try the practice task above.</p>}
       <button type="button" className="rm-primary mt-8" onClick={toggle}>
         <Icon name={done ? 'edit' : 'check'} />{done ? 'Mark as incomplete' : 'Mark as completed'}
       </button>
     </>
   )
+}
+
+function validResource(url) {
+  try {
+    return ['https:', 'http:'].includes(new URL(url).protocol)
+  } catch {
+    return false
+  }
 }
 
 function readProgress(key) {
@@ -186,7 +196,8 @@ function RolePath({ role, progress, save }) {
   const remaining = skills.filter(skill => !done.includes(skill))
   const missing = remaining.filter(skill => !skill.optional)
   const next = missing[0] ?? remaining[0]
-  const percent = Math.round(done.length / skills.length * 100)
+  const percent = skills.length ? Math.round(done.length / skills.length * 100) : 0
+  const hoursLeft = remaining.reduce((sum, skill) => sum + Math.max(0, Number(skill.hours) || 0), 0)
   const close = () => setPanel(null)
 
   function edit() {
@@ -206,10 +217,27 @@ function RolePath({ role, progress, save }) {
           <h2 className="flex items-center gap-2"><Icon name="map" size={20} />Learning path</h2>
           <span>{role.stages.length} milestones · {skills.length} skills</span>
         </header>
+        <nav className="rm-overview" aria-label="Jump to milestone">
+          {role.stages.map((stage, i) => {
+            const total = stage.skills.length
+            const count = stage.skills.filter(skill => done.includes(skill)).length
+            const active = next && stage.skills.includes(next)
+            return (
+              <button key={i} type="button" aria-current={active ? 'step' : undefined}
+                onClick={() => document.getElementById('rm-step-' + i)?.focus()}>
+                <span>{String(i + 1).padStart(2, '0')} · {active ? 'Up next' : total && count === total ? 'Complete' : 'Milestone'}</span>
+                <strong>{stage.title}</strong>
+                <span>{count} of {total} skills</span>
+                <progress aria-label={stage.title} value={count} max={total || 1} />
+              </button>
+            )
+          })}
+        </nav>
+        {!skills.length && <p className="p-5">No skills have been added to this path yet.</p>}
         <ol className="rm-tree">
           {role.stages.map(({ title, skills: nodes }, i) => (
             <li key={title} className="rm-stage">
-              <h3><span>0{i + 1}</span>{title}</h3>
+              <h3 tabIndex={-1} id={'rm-step-' + i}><span>{String(i + 1).padStart(2, '0')}</span>{title}</h3>
               <ul className="rm-branches">
                 {nodes.map(skill => (
                   <li key={skill.id}>
@@ -238,6 +266,7 @@ function RolePath({ role, progress, save }) {
               <span>{missing.length} missing · {remaining.length - missing.length} recommended</span>
             </div>
           </div>
+          {remaining.length > 0 && <div className="rm-effort"><Icon name="clock" size={16} />Approx. {hoursLeft} hours left including recommended skills</div>}
           <button type="button" className="rm-edit" onClick={edit} aria-haspopup="dialog"><Icon name="edit" size={16} />Edit my skills</button>
           <div className="rm-next">
             {next ? (
@@ -249,7 +278,7 @@ function RolePath({ role, progress, save }) {
                   {done.length ? 'Continue learning' : 'Start learning'}<Icon name="arrow" />
                 </button>
               </>
-            ) : <p role="status">All skills completed! Put them to work in the portfolio project.</p>}
+            ) : skills.length > 0 && <p role="status">All skills completed! Put them to work in the portfolio project.</p>}
           </div>
         </section>
         <section className="rm-project">
@@ -288,6 +317,7 @@ function RolePath({ role, progress, save }) {
 }
 
 export default function Roadmap() {
+  const [attempt, setAttempt] = useState(0)
   const [tracks, setTracks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -328,7 +358,7 @@ export default function Roadmap() {
     return () => {
       active = false
     }
-  }, [])
+  }, [attempt])
 
   useEffect(() => {
     if (!role) return
@@ -369,7 +399,8 @@ export default function Roadmap() {
           </div>
         ) : error ? (
           <div className="mt-6 rounded-2xl border border-rose-500/30 bg-rose-950/30 px-6 py-14 text-center text-sm text-rose-200">
-            {error}
+            <p role="alert">{error}</p>
+            <button type="button" className="rm-retry" onClick={() => setAttempt(n => n + 1)}>Try again</button>
           </div>
         ) : tracks.length === 0 || !role ? (
           <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-[#161522] px-6 py-14 text-center text-sm text-slate-400">

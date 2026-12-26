@@ -151,3 +151,32 @@
   .rm-stats span { font-size: 11px; }
   .rm-tabs svg { display: none; }
 }
+
+/* Milestone navigation */
+.tb-roadmap .rm-overview {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(148px,100%),1fr));
+  gap: 10px; padding: 16px; background: #11101d;
+}
+.rm-overview button {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px;
+  border: 1px solid #373449; background: #1b192a; border-radius: 14px;
+  text-align: left; color: #faf9ff; cursor: pointer;
+}
+.rm-overview button[aria-current], .rm-overview button:hover {
+  background: linear-gradient(135deg,#352359,#211930); border-color: #9873ef;
+}
+.rm-overview strong { font-size: 14px; line-height: 1.35; margin-bottom: auto; }
+.rm-overview span { font-size: 12px; color: #c1bdd4; }
+.rm-overview span:first-child { color: #cebbff; font-weight: 600; }
+.rm-overview progress { width: 100%; height: 5px; accent-color: #b496ff; }
+.rm-stage h3[tabindex] { scroll-margin-block: 110px; }
+.rm-stage h3[tabindex]:focus, .rm-overview button:focus-visible, .rm-retry:focus-visible {
+  outline: 2px solid #ccb5ff; outline-offset: 3px;
+}
+.rm-effort { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c5bce0; margin-block: 12px; }
+.rm-effort svg { flex: none; }
+.rm-retry { margin-top: 14px; padding: 10px 18px; background: #7032d3; border-radius: 10px; color: white; cursor: pointer; }
+@media(max-width: 520px) {
+  .tb-roadmap .rm-overview { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 10px; }
+  .rm-overview button { padding: 10px; overflow-wrap: anywhere; }
+}
