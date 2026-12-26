@@ -55,6 +55,25 @@ export default function UndergraduateDashboard() {
             </div>
           ))}
         </section>
+
+        {/* Dashboard Tabs */}
+        <section className="mb-6">
+          <div className="flex flex-wrap gap-2 border-b border-white/10">
+            {["Applications", "Saved Jobs", "Demand Roadmap"].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`border-b-2 px-5 py-4 text-sm font-medium transition ${
+                  activeTab === tab
+                    ? "border-purple-500 text-purple-400"
+                    : "border-transparent text-gray-400 hover:text-white"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </section>
       </main>
     </div>
   );
