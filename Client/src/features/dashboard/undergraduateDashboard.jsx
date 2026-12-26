@@ -30,6 +30,31 @@ export default function UndergraduateDashboard() {
             </button>
           </div>
         </section>
+
+        {/* Dashboard Statistics */}
+        <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {dashboardStats.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-white/10 bg-[#141421] p-6"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-400">
+                  {stat.label}
+                </p>
+
+                <span className="text-lg text-purple-400">
+                  {stat.icon === "send" && "➤"}
+                  {stat.icon === "circle-check" && "✓"}
+                  {stat.icon === "bookmark" && "▣"}
+                  {stat.icon === "zap" && "ϟ"}
+                </span>
+              </div>
+
+              <h2 className="text-3xl font-bold text-white">{stat.value}</h2>
+            </div>
+          ))}
+        </section>
       </main>
     </div>
   );
