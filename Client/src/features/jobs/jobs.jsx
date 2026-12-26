@@ -1,11 +1,12 @@
+import { useStudy } from '../roadmap/useStudy.js'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import JobCard from './components/JobCard.jsx'
 import JobFilters from './components/JobFilters.jsx'
 import searchIcon from './assets/search.svg'
 import { apiFetch } from '../../api.js'
-import { getSkillMatchPercent } from './data/skillMatch.js'
-import { readUserSkills } from '../auth/userSkills.js'
+import { getSkillMatchPercent, rank } from './data/skillMatch.js'
+
 import {
   filterJobs,
   getOptions,
@@ -24,19 +25,7 @@ const filterLabels = {
 }
 
 export default function Jobs() {
-  const userEmail = useMemo(() => {
-    try {
-      return JSON.parse(
-        window.sessionStorage.getItem('talentbridgelk_demo_session'),
-      )?.email ?? ''
-    } catch {
-      return ''
-    }
-  }, [])
-  const userSkills = useMemo(
-    () => readUserSkills(userEmail),
-    [userEmail],
-  )
+  const {data:profile} = useStudy()
   // Initialize filters using the URL search parameter
   const [filters, setFilters] = useState(() => {
     const searchParams = new URLSearchParams(window.location.search)
@@ -84,7 +73,7 @@ export default function Jobs() {
   const categories = getOptions(jobs, 'category')
   const workModes = getOptions(jobs, 'workMode')
 
-  const visibleJobs = sortJobs(
+  const visibleJobs = sort === 'match' && profile ? rank(filterJobs(jobs, filters),profile.skills) : sortJobs(
     filterJobs(jobs, filters),
     sort
   )
@@ -215,6 +204,7 @@ export default function Jobs() {
                   onChange={(e) => setSort(e.target.value)}
                   className="tb-jobs-field rounded-lg border border-white/10 bg-[#161522] px-3 py-2 text-sm text-slate-100"
                 >
+                  {!!profile?.skills.length && <option value="match">Best skill match</option>}
                   {sortOptions.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -263,7 +253,7 @@ export default function Jobs() {
                   <JobCard
                     key={job.id}
                     job={job}
-                    matchPercent={getSkillMatchPercent(job.skills, userSkills)}
+                    matchPercent={profile?.skills.length ? getSkillMatchPercent(job.skills, profile.skills) : null}
                   />
                 ))}
               </div>

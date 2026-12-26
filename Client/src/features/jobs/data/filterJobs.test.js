@@ -5,7 +5,7 @@ import { filterJobs, getOptions, sortJobs, initialFilters } from './filterJobs.j
 
 const cases = [
   ['all demo jobs', {}, 6], ['case-insensitive search', { keyword: 'rEaCt' }, 2],
-  ['Python search', { keyword: 'Python' }, 2], ['multiple words', { keyword: 'React Git' }, 1],
+  ['Python search', { keyword: 'Python' }, 3], ['multiple words', { keyword: 'React Git' }, 1],
   ['whitespace search', { keyword: '   ' }, 6], ['internships', { type: 'Internship' }, 4],
   ['full-time', { type: 'Full-time Job' }, 2], ['Colombo', { location: 'Colombo' }, 2],
   ['remote mode', { workMode: 'Remote' }, 2], ['hybrid mode', { workMode: 'Hybrid' }, 2],

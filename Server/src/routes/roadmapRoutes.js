@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import Job from '../models/Job.js'
 import Profile from '../models/Profile.js'
 import LearningResource from '../models/LearningResource.js'
-import CareerRoadmap from '../models/CareerRoadmap.js'
+import { loadTracks, guides } from '../utils/catalog.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
 import { deduplicateSkills } from '../utils/learningResources.js'
 
@@ -12,7 +12,7 @@ const router = Router()
 // GET /api/roadmap/tracks — Public career roadmap tracks from MongoDB
 router.get('/tracks', async (_req, res, next) => {
   try {
-    const tracks = await CareerRoadmap.find().sort({ order: 1, name: 1 }).lean()
+    const tracks = await loadTracks()
     return res.json(tracks)
   } catch (err) {
     return next(err)
@@ -23,7 +23,7 @@ router.get('/tracks', async (_req, res, next) => {
 router.get('/resources', async (_req, res, next) => {
   try {
     const resources = await LearningResource.find().sort({ skill: 1 }).lean()
-    return res.json(resources)
+    return res.json(resources.length ? resources : guides(await loadTracks()))
   } catch (err) {
     return next(err)
   }
@@ -97,7 +97,7 @@ router.get('/:jobId', async (req, res, next) => {
       return res.json({
         jobId: job._id,
         jobTitle: job.title,
-        matchPercentage: 100,
+        matchPercentage: null,
         matchedSkills: [],
         missingSkills: [],
       })

@@ -1,11 +1,23 @@
+import { useStudy } from '../roadmap/useStudy.js'
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { dashboardStats, applications, savedJobs } from "./dashboardData";
+import {dashboardStats as labels} from "./dashboardData";
+import {getSkillMatchPercent} from "../jobs/data/skillMatch.js"
 
 export default function UndergraduateDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Applications");
 
+  const study=useStudy()
+  const p=study.data
+  if(!p) return <main className="p-10 bg-slate-950 text-white">{study.loading?'Loading dashboard…':study.error||'Student sign in required.'} <button onClick={study.error?study.retry:()=>navigate('/login')}>{study.error?'Retry':'Sign in'}</button></main>
+  const applications=p.applications.map(a=>{
+    const score=getSkillMatchPercent(a.job?.skills,p.skills)
+    return {id:a._id,jobId:a.job?._id,opportunity:a.job?.title||'Unavailable listing',company:a.job?.company,location:a.job?.location,status:a.status,skillMatch:score===null?'N/A':score+'%',appliedDate:new Date(a.createdAt).toLocaleDateString(),action:'View job'}
+  })
+  const savedJobs=p.saved.map(j=>({...j,id:j._id}))
+  const counts=[applications.length,applications.filter(a=>a.status.toLowerCase()==='shortlisted').length,savedJobs.length,p.skills.length]
+  const dashboardStats=labels.map((s,i)=>({...s,value:counts[i]}))
   return (
     <div className="min-h-screen bg-[#0b0b14] text-white">
       <main className="mx-auto w-full max-w-[1440px] px-6 py-8 lg:px-8">
@@ -13,7 +25,7 @@ export default function UndergraduateDashboard() {
         <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              Welcome back, Kasun
+              Welcome back, {p.name||p.email}
             </h1>
 
             <p className="mt-2 text-sm text-gray-400">
@@ -23,8 +35,8 @@ export default function UndergraduateDashboard() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <button className="rounded-xl border border-white/10 bg-[#171725] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10">
-              ✎ Edit skills & CV
+            <button onClick={()=>navigate("/roadmap?edit=1")} className="rounded-xl border border-white/10 bg-[#171725] px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10">
+              ✎ Edit profile & skills
             </button>
 
             <button
@@ -151,11 +163,11 @@ export default function UndergraduateDashboard() {
                       </td>
 
                       <td className="px-6 py-5">
-                        {/* Keep your existing status badge here */}
+                        {application.status}
                       </td>
 
                       <td className="px-6 py-5 text-right">
-                        <button className="font-medium text-purple-400 transition hover:text-purple-300">
+                        <button disabled={!application.jobId} onClick={()=>navigate("/jobs/"+application.jobId)} className="font-medium text-purple-400 transition hover:text-purple-300">
                           {application.action}
                         </button>
                       </td>
@@ -193,7 +205,7 @@ export default function UndergraduateDashboard() {
                     </p>
                   </div>
 
-                  <button className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10">
+                  <button onClick={()=>navigate("/jobs/"+job.id)} className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10">
                     View Opportunity
                   </button>
                 </div>
@@ -214,11 +226,11 @@ export default function UndergraduateDashboard() {
 
             <div className="mt-6 rounded-xl border border-purple-500/20 bg-purple-500/5 p-5">
               <h3 className="font-medium text-purple-300">
-                Your Skill Development
+                Your Skill Development · {p.skills.length} skills
               </h3>
 
               <p className="mt-2 text-sm leading-6 text-gray-400">
-                Your personalized demand roadmap will help you identify missing
+                <button className="text-violet-300" onClick={()=>navigate("/roadmap")}>Open personalized roadmap →</button><br/>Identify missing
                 skills and focus on the technologies employers are looking for.
               </p>
             </div>

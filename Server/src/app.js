@@ -1,3 +1,4 @@
+import study from './routes/study.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -47,6 +48,7 @@ app.use('/api/roadmap', roadmapRoutes)
 app.use('/api/feedback', feedbackRoutes)
 app.use('/api/faqs', faqRoutes)
 
+app.use('/api/study', study)
 app.use(notFound)
 app.use(errorHandler)
 

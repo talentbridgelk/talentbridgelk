@@ -1,3 +1,6 @@
+import { useStudy } from '../roadmap/useStudy.js'
+import Planner from './Planner.jsx'
+import {key as canonical,bestPath} from '../jobs/data/skillMatch.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../api.js'
 import './roadmap.css'
@@ -144,7 +147,7 @@ function Drawer({ title, close, children }) {
   )
 }
 
-function SkillDetails({ skill, done, toggle }) {
+function SkillDetails({ skill, done, toggle, locked }) {
   return (
     <>
       <div className="flex items-center gap-3">
@@ -164,8 +167,8 @@ function SkillDetails({ skill, done, toggle }) {
         <Icon name="external" size={16} /><span className="sr-only">opens in a new tab</span>
       </a>
       </> : <p>No learning link is available yet. Try the practice task above.</p>}
-      <button type="button" className="rm-primary mt-8" onClick={toggle}>
-        <Icon name={done ? 'edit' : 'check'} />{done ? 'Mark as incomplete' : 'Mark as completed'}
+      <button type="button" className="rm-primary mt-8" disabled={locked} onClick={toggle}>
+        <Icon name={done ? 'edit' : 'check'} />{locked ? 'Manage in profile' : done ? 'Mark as incomplete' : 'Mark as completed'}
       </button>
     </>
   )
@@ -188,7 +191,7 @@ function readProgress(key) {
   }
 }
 
-function RolePath({ role, progress, save }) {
+function RolePath({ role, progress, save, known = [] }) {
   const [panel, setPanel] = useState(null)
   const [draft, setDraft] = useState([])
   const skills = role.stages.flatMap(stage => stage.skills)
@@ -206,6 +209,7 @@ function RolePath({ role, progress, save }) {
   }
 
   function commit(ids) {
+    if (known.some(id=>!ids.includes(id))) { close(); return }
     save(ids)
     close()
   }
@@ -297,7 +301,7 @@ function RolePath({ role, progress, save }) {
                   <legend>{stage.title}</legend>
                   {stage.skills.map(skill => (
                     <label key={skill.id}>
-                      <input type="checkbox" checked={draft.includes(skill.id)}
+                      <input type="checkbox" checked={draft.includes(skill.id)} disabled={known.includes(skill.id)}
                         onChange={event => setDraft(event.target.checked ? [...draft, skill.id] : draft.filter(id => id !== skill.id))} />
                       {skill.name}{skill.optional && <small>Optional</small>}
                     </label>
@@ -308,7 +312,7 @@ function RolePath({ role, progress, save }) {
             </>
           ) : (
             <SkillDetails skill={panel} done={done.includes(panel)}
-              toggle={() => commit(done.includes(panel) ? progress.filter(id => id !== panel.id) : [...progress, panel.id])} />
+              locked={known.includes(panel.id)} toggle={() => commit(done.includes(panel) ? progress.filter(id => id !== panel.id) : [...progress, panel.id])} />
           )}
         </Drawer>
       )}
@@ -317,6 +321,7 @@ function RolePath({ role, progress, save }) {
 }
 
 export default function Roadmap() {
+  const study = useStudy()
   const [attempt, setAttempt] = useState(0)
   const [tracks, setTracks] = useState([])
   const [loading, setLoading] = useState(true)
@@ -372,7 +377,14 @@ export default function Roadmap() {
     return () => { document.title = previousTitle }
   }, [role])
 
+  const [chosen, choose] = useState(null)
+  const profile = study.data
+  const active = tracks.find(t=>t.id===((chosen?.owner===profile?.email && chosen?.id) || profile?.target)) || bestPath(tracks,profile?.skills) || role
+  const nodes = active?.stages.flatMap(s=>s.skills) || []
+  const known = nodes.filter(s=>profile?.skills.some(v=>canonical(v)===canonical(s.name))).map(s=>s.id)
+  const ids = profile ? nodes.filter(s=>known.includes(s.id)||profile.completed.includes(encodeURIComponent(active.id)+':'+s.id)).map(s=>s.id) : []
   function save(ids) {
+    if (profile) { choose({owner:profile.email,id:active.id}); return study.write('/track',{track:active.id,done:ids.filter(id=>!known.includes(id))}) }
     if (!role) return
     setProgress({ ...progress, [role.id]: ids })
     try {
@@ -388,7 +400,7 @@ export default function Roadmap() {
         <header className="rm-hero">
           <div>
             <h1>Career <span>Roadmap</span></h1>
-            <p>{role ? role.goal : 'Explore structured learning paths aligned with real roles in Sri Lanka.'}</p>
+            <p>{active ? active.goal : 'Explore structured learning paths aligned with real roles in Sri Lanka.'}</p>
           </div>
           <Landscape />
         </header>
@@ -408,11 +420,19 @@ export default function Roadmap() {
           </div>
         ) : (
           <>
-            <RoleTabs tracks={tracks} current={role} select={setRole} />
+            <RoleTabs tracks={tracks} current={active} select={t=>{choose({owner:profile?.email,id:t.id});setRole(t)}} />
+            {study.loading ? <p role="status">Loading your study plan…</p> : study.error ?
+              <div className="pl" role="alert">{study.error} <button onClick={study.retry}>Retry</button></div> :
+              profile ? <>
+                <Planner key={profile.email} study={study} tracks={tracks} role={active}/>
+                <p className="rm-note" role="status">{study.busy?'Saving…':'Your path includes profile skills and completed lessons. Edit profile to change matching.'}</p>
+                <RolePath key={profile.email+active.id} role={active} progress={ids} known={known} save={save}/>
+              </> : <>
             <p className="rm-note" role="status">{temporary
               ? 'Browser storage unavailable. New changes may be lost on refresh.'
               : 'Mark the skills you know to find your gaps. Progress is saved in this browser only.'}</p>
             <RolePath key={role.id} role={role} progress={progress[role.id] || []} save={save} />
+            </>}
           </>
         )}
       </div>
