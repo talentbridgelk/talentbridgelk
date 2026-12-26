@@ -21,8 +21,13 @@ export default function Navbar() {
   const navigationLinks = isAdmin
     ? [...baseNavigationLinks, { label: "Admin Console", path: "/admin" }]
     : isEmployer
-      ? [...baseNavigationLinks, { label: "Employer Portal", path: "/employer" }]
-      : baseNavigationLinks;
+      ? [
+          ...baseNavigationLinks,
+          { label: "Employer Portal", path: "/employer" },
+        ]
+      : currentUser
+        ? [...baseNavigationLinks, { label: "Dashboard", path: "/dashboard" }]
+        : baseNavigationLinks;
 
   async function handleLogout() {
     await logout();
