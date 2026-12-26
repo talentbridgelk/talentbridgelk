@@ -25,6 +25,7 @@ import AuthProvider from "./features/auth/AuthProvider.jsx";
 import { useAuth } from "./features/auth/authState.js";
 import Footer from "./Components/footer.jsx";
 import EmployerDashboard from "./features/employer/employer.jsx";
+import UndergraduateDashboard from "./features/dashboard/undergraduateDashboard";
 
 function JobsRoute() {
   const { search } = useLocation();
@@ -46,11 +47,7 @@ function RequireAdmin({ children }) {
 
   if (!isAdmin) {
     return (
-      <Navigate
-        to="/admin/login"
-        replace
-        state={{ from: location.pathname }}
-      />
+      <Navigate to="/admin/login" replace state={{ from: location.pathname }} />
     );
   }
 
@@ -136,6 +133,8 @@ export default function App() {
               </RequireEmployer>
             }
           />
+          {/* student Dashboard (accessible only when signed in as student) */}
+          <Route path="/dashboard" element={<UndergraduateDashboard />} />
         </Routes>
 
         <Footer />
