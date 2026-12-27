@@ -1,9 +1,10 @@
 {
-  "installCommand": "cd Client && npm install --legacy-peer-deps",
+  "installCommand": "npm install && cd Client && npm install --legacy-peer-deps",
   "buildCommand": "cd Client && npm run build",
   "outputDirectory": "Client/dist",
   "framework": "vite",
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
