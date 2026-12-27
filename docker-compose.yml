@@ -26,6 +26,8 @@ services:
       - "5000:5000"
     volumes:
       - ./Server:/app
+      # Share the frontend configuration read-only. Never expose Server/.env to Vite.
+      - ./Client:/Client:ro
       - /app/node_modules
     env_file:
       - path: ./Server/.env
