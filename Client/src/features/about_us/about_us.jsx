@@ -1,326 +1,447 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  Compass,
+  Map,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Users,
+  Zap,
+} from "lucide-react";
+import { apiFetch } from "../../api.js";
+import { useAuth } from "../auth/authState.js";
 
-const AboutUs = () => {
-  const navigate = useNavigate();
+const TEAM = [
+  {
+    name: "R.R.N.K. Munasinghe",
+    role: "Team Member",
+    bio: "Dedicated to building innovative solutions that connect Sri Lankan IT undergraduates with the right career opportunities.",
+    initials: "RM",
+    avatarClass: "from-violet-600 to-purple-700",
+  },
+  {
+    name: "S.D.I.M. Gunawardhana",
+    role: "Team Member",
+    bio: "Committed to crafting seamless user experiences and ensuring the platform delivers real value to every graduate who uses it.",
+    initials: "SG",
+    avatarClass: "from-purple-600 to-fuchsia-700",
+  },
+  {
+    name: "M.R. Jayasinha",
+    role: "Team Member",
+    bio: "Focused on reliable backend systems and data pipelines that keep job listings accurate, timely, and accessible.",
+    initials: "MJ",
+    avatarClass: "from-indigo-600 to-violet-700",
+  },
+  {
+    name: "K.A.S.S. Karunathilake",
+    role: "Team Member",
+    bio: "Works on curating quality internship and job content while maintaining strong relationships with Sri Lankan tech companies.",
+    initials: "KK",
+    avatarClass: "from-violet-500 to-indigo-700",
+  },
+  {
+    name: "I.G.A.P. Lakthilina",
+    role: "Team Member",
+    bio: "Drives the vision of the platform forward, ensuring every feature aligns with the needs of Sri Lankan undergraduates.",
+    initials: "IL",
+    avatarClass: "from-purple-500 to-violet-800",
+  },
+  {
+    name: "U.G.K.L. Senarathna",
+    role: "Group Mentor",
+    bio: "Guides the team with academic and technical mentorship to keep TalentBridge LK focused on real student outcomes.",
+    initials: "GS",
+    avatarClass: "from-violet-400 to-purple-700",
+    isMentor: true,
+  },
+];
 
-  const team = [
-    {
-      name: "R.R.N.K. Munasinghe",
-      role: "Team Member",
-      bio: "Dedicated to building innovative solutions that connect Sri Lankan IT undergraduates with the right career opportunities.",
-      initials: "RM",
-      gradient: "from-purple-600 to-blue-600",
-    },
-    {
-      name: "S.D.I.M. Gunawardhana",
-      role: "Team Member",
-      bio: "Committed to crafting seamless user experiences and ensuring the platform delivers real value to every graduate who uses it.",
-      initials: "SG",
-      gradient: "from-pink-600 to-purple-600",
-    },
-    {
-      name: "M.R. Jayasinha",
-      role: "Team Member",
-      bio: "Focused on reliable backend systems and data pipelines that keep job listings accurate, timely, and accessible.",
-      initials: "MJ",
-      gradient: "from-teal-600 to-blue-600",
-    },
-    {
-      name: "K.A.S.S. Karunathilake",
-      role: "Team Member",
-      bio: "Works on curating quality internship and job content while maintaining strong relationships with Sri Lankan tech companies.",
-      initials: "KK",
-      gradient: "from-amber-500 to-pink-600",
-    },
-    {
-      name: "I.G.A.P. Lakthilina",
-      role: "Team Member",
-      bio: "Drives the vision of the platform forward, ensuring every feature aligns with the needs of Sri Lankan undergraduates.",
-      initials: "IL",
-      gradient: "from-green-600 to-teal-600",
-    },
-  ];
+const VALUES = [
+  {
+    icon: Sun,
+    title: "Transparency",
+    desc: "Every listing is reviewed and approved before appearing to students. No spam, no ghost listings.",
+  },
+  {
+    icon: Users,
+    title: "Community First",
+    desc: "Built for Sri Lankan undergraduates. Every feature is designed around the real challenges fresh graduates face.",
+  },
+  {
+    icon: Zap,
+    title: "Actionable Guidance",
+    desc: "Roadmaps show you the exact skills to build at each step so you can apply with confidence, not guesswork.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Trust & Safety",
+    desc: "CV uploads and application statuses stay protected inside the platform with role-based access control.",
+  },
+];
 
-  // ── Stats ─────────────────────────────────────────────────────────────────────
+export default function AboutUs() {
+  const { currentUser, isEmployer, isStudent } = useAuth();
+  const [counts, setCounts] = useState({
+    jobs: null,
+    companies: null,
+    roadmaps: null,
+    loading: true,
+  });
+
+  useEffect(() => {
+    document.title = "About Us | TalentBridgeLK";
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadStats() {
+      const [jobsRes, tracksRes] = await Promise.allSettled([
+        apiFetch("/jobs"),
+        apiFetch("/roadmap/tracks"),
+      ]);
+
+      if (!active) return;
+
+      const jobsList =
+        jobsRes.status === "fulfilled" && Array.isArray(jobsRes.value)
+          ? jobsRes.value
+          : null;
+      const tracksList =
+        tracksRes.status === "fulfilled" && Array.isArray(tracksRes.value)
+          ? tracksRes.value
+          : null;
+
+      const companyCount = jobsList
+        ? new Set(
+            jobsList
+              .map((job) => job?.company?.trim().toLowerCase())
+              .filter(Boolean)
+          ).size
+        : null;
+
+      setCounts({
+        jobs: jobsList ? jobsList.length : null,
+        companies: companyCount,
+        roadmaps: tracksList ? tracksList.length : null,
+        loading: false,
+      });
+    }
+
+    loadStats();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const stats = [
-    { value: "100+", label: "Job & Intern Listings" },
-    { value: "25+", label: "Partner Companies" },
-    { value: "9", label: "Career Roadmaps" },
-    { value: "2026", label: "Founded" },
+    {
+      label: "Open Listings",
+      value: counts.loading ? "…" : counts.jobs !== null ? String(counts.jobs) : "—",
+      icon: Briefcase,
+      to: "/jobs",
+      hint: "Browse active roles",
+    },
+    {
+      label: "Hiring Companies",
+      value:
+        counts.loading
+          ? "…"
+          : counts.companies !== null
+            ? String(counts.companies)
+            : "—",
+      icon: Building2,
+      to: "/jobs",
+      hint: "View verified openings",
+    },
+    {
+      label: "Career Roadmaps",
+      value:
+        counts.loading
+          ? "…"
+          : counts.roadmaps !== null
+            ? String(counts.roadmaps)
+            : "—",
+      icon: Map,
+      to: isEmployer ? "/employer" : "/roadmap",
+      hint: isEmployer ? "Employer portal" : "Explore learning paths",
+    },
+    {
+      label: "Founded",
+      value: "2026",
+      icon: Sparkles,
+      to: null,
+      hint: "Built in Sri Lanka",
+    },
   ];
 
-  // ── Values ────────────────────────────────────────────────────────────────────
-  const values = [
+  const coverLinks = [
+    { label: "Approved internship & entry-level job listings", to: "/jobs" },
     {
-      icon: (
-        <svg
-          className="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M12 3v1m0 16v1M4.22 4.22l.7.7m12.16 12.16.7.7M1 12h2m18 0h2M4.22 19.78l.7-.7M18.36 5.64l.7-.7"
-            strokeLinecap="round"
-          />
-          <circle cx="12" cy="12" r="4" />
-        </svg>
-      ),
-      title: "Transparency",
-      desc: "Every listing is verified and links directly to the hiring company. No spam, no ghost listings.",
+      label: "Step-by-step career roadmaps & study plans",
+      to: isEmployer ? "/employer" : "/roadmap",
     },
     {
-      icon: (
-        <svg
-          className="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
-            strokeLinecap="round"
-          />
-          <circle cx="9" cy="7" r="4" />
-          <path
-            d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
-            strokeLinecap="round"
-          />
-        </svg>
-      ),
-      title: "Community First",
-      desc: "Built for Sri Lankan undergraduates. Every feature is designed around the real challenges fresh graduates face.",
+      label: "Skill gap matching against real job requirements",
+      to: isEmployer ? "/employer" : "/roadmap",
     },
     {
-      icon: (
-        <svg
-          className="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ),
-      title: "Actionable Guidance",
-      desc: "Roadmaps tell you exactly what to learn at each step so you can apply with confidence, not guesswork.",
+      label: "Secure CV upload & live application tracking",
+      to: isStudent ? "/dashboard" : isEmployer ? "/employer" : "/jobs",
     },
     {
-      icon: (
-        <svg
-          className="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path
-            d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      ),
-      title: "Trust & Safety",
-      desc: "Applications go directly via professional email. Your data is never sold or shared with third parties.",
+      label: "Employer job posting & applicant review portal",
+      to: isEmployer ? "/employer" : "/signup",
     },
+    { label: "Help center & frequently asked questions", to: "/faq" },
   ];
+
+  const primaryCta = isEmployer
+    ? { label: "Go to Employer Portal", to: "/employer" }
+    : { label: "Browse Jobs & Interns", to: "/jobs" };
+
+  const secondaryCta = isEmployer
+    ? { label: "Browse Jobs & Interns", to: "/jobs" }
+    : currentUser
+      ? { label: "Explore Roadmaps", to: "/roadmap" }
+      : { label: "Create Free Account", to: "/signup" };
+
   return (
-    <div className="min-h-screen w-screen overflow-x-hidden relative text-white">
-      {/* ── Background ── */}
-      <div className="absolute inset-0 bg-[#041A1C] -z-10" />
-      <div className="absolute top-0 left-1/4 w-150 h-150 bg-purple-700 rounded-full blur-[200px] opacity-30 pointer-events-none -z-10" />
-      <div className="absolute bottom-1/4 right-1/4 w-125 h-125 bg-blue-700 rounded-full blur-[200px] opacity-25 pointer-events-none -z-10" />
-
-      <div className="w-[92vw] sm:w-[88vw] mx-auto pb-24">
-        {/* ── Hero ── */}
-        <div className="flex flex-col items-center text-center pt-20 pb-16">
-          <span className="text-xs font-semibold tracking-widest uppercase text-purple-400 bg-purple-500/10 border border-purple-500/20 px-4 py-1.5 rounded-full mb-6">
-            About Talent Bridge LK
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#0d0c15] text-left text-slate-100">
+      {/* Hero */}
+      <section className="bg-[radial-gradient(ellipse_at_top,#322047_0%,#181425_45%,#0d0c15_78%)] px-4 pt-16 pb-12 text-center sm:px-6 sm:pt-20 sm:pb-16">
+        <div className="mx-auto max-w-3xl">
+          <span className="inline-block rounded-full border border-violet-500/40 bg-violet-500/10 px-3.5 py-1 text-xs font-medium uppercase tracking-widest text-violet-300">
+            About TalentBridge LK
           </span>
-          <h1 className="text-4xl md:text-5xl font-bold leading-tight max-w-3xl">
+          <h1 className="mt-6 text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
             Bridging the gap between{" "}
-            <span className="bg-linear-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-              talent & opportunity
+            <span className="bg-gradient-to-r from-violet-400 to-purple-500 bg-clip-text text-transparent">
+              talent &amp; opportunity
             </span>{" "}
             in Sri Lanka
           </h1>
-          <p className="text-white/55 text-[1rem] leading-relaxed mt-6 max-w-2xl">
-            Talent Bridge LK was born out of frustration. Finding quality
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            TalentBridge LK was born out of frustration. Finding quality
             internships and entry-level tech jobs in Sri Lanka was scattered,
             unreliable, and overwhelming. We built the platform we wished
-            existed when we were undergraduates.
+            existed as undergraduates.
           </p>
         </div>
+      </section>
 
-        {/* ── Stats strip ── */}
+      <div className="mx-auto max-w-6xl space-y-16 px-4 pb-20 sm:px-6 sm:space-y-20">
+        {/* Live Stats Strip */}
+        <section aria-label="Platform statistics">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {stats.map(({ label, value, icon: Icon, to, hint }) => {
+              const cardClass =
+                "group flex flex-col items-center justify-center rounded-xl border border-white/10 bg-[#161522] px-4 py-6 text-center transition-colors hover:border-violet-400/40 hover:bg-violet-500/[0.06] focus-visible:outline-2 focus-visible:outline-violet-400";
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-20">
-          {stats.map(({ value, label }) => (
-            <div
-              key={label}
-              className="flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-2xl py-7 px-4 text-center backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/30 hover:bg-purple-500/[0.07]"
-            >
-              <span className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                {value}
-              </span>
+              const content = (
+                <>
+                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
+                    <Icon size={18} aria-hidden="true" />
+                  </div>
+                  <span className="text-3xl font-bold tracking-tight bg-gradient-to-r from-violet-400 to-purple-400 bg-clip-text text-transparent sm:text-4xl">
+                    {value}
+                  </span>
+                  <span className="mt-1 text-sm font-medium text-slate-200">
+                    {label}
+                  </span>
+                  <span className="mt-0.5 text-xs text-slate-500 group-hover:text-violet-300 transition-colors">
+                    {hint}
+                  </span>
+                </>
+              );
 
-              <span className="text-white/50 text-sm mt-1">{label}</span>
-            </div>
-          ))}
-        </div>
+              return to ? (
+                <Link key={label} to={to} className={cardClass}>
+                  {content}
+                </Link>
+              ) : (
+                <div key={label} className={cardClass}>
+                  {content}
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-        {/* ── Mission ── */}
-        <div className="flex flex-col lg:flex-row gap-10 items-center mb-25">
-          {/* Text */}
-          <div className="flex-1">
-            <h2 className="text-2xl md:text-3xl font-bold mb-8 relative w-fit after:content-[''] after:absolute after:left-0 after:-bottom-1 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-1000 hover:after:w-[150%]">
+        {/* Mission & Coverage */}
+        <section className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-widest text-violet-400">
+              Why we built this
+            </span>
+            <h2 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
               Our Mission
             </h2>
-            <p className="text-white/55 leading-relaxed mb-4">
+            <p className="mt-4 text-sm leading-7 text-slate-400 sm:text-base">
               We want every Sri Lankan IT undergraduate to walk into their first
               internship or job interview fully prepared — knowing exactly what
               skills to build, which companies are hiring right now, and how to
-              apply professionally.
+              track every application in one place.
             </p>
-            <p className="text-white/55 leading-relaxed">
-              Talent Bridge LK aggregates real, time-sensitive listings from Sri
-              Lankan tech companies, pairs them with curated learning roadmaps
-              per career path, and provides a clean, distraction-free experience
-              designed specifically for fresh graduates.
+            <p className="mt-4 text-sm leading-7 text-slate-400 sm:text-base">
+              TalentBridge LK brings together approved listings from Sri Lankan
+              tech employers, pairs them with interactive career roadmaps and
+              free learning guides, and delivers a clean, distraction-free
+              experience tailored for fresh graduates.
             </p>
           </div>
 
-          {/* Visual card */}
-          <div className="w-full lg:w-96 shrink-0 bg-white/5 border border-white/10 rounded-2xl p-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
-                <svg
-                  className="w-5 h-5 text-purple-400"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13V7m0 0l6-3m-6 3 6 3m0 0 4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 16V4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+          <div className="rounded-2xl border border-white/10 bg-[#161522] p-6 sm:p-7">
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
+                <Compass size={20} aria-hidden="true" />
               </div>
-              <span className="text-white font-semibold">What we cover</span>
+              <div>
+                <h3 className="font-semibold text-white">What we cover</h3>
+                <p className="text-xs text-slate-500">Jump straight into a feature</p>
+              </div>
             </div>
-            <ul className="space-y-3">
-              {[
-                "Internship & entry-level job listings",
-                "Step-by-step career roadmaps",
-                "Skills required per role",
-                "Direct email application links",
-                "Deadline tracking",
-                "Company profiles",
-              ].map((item) => (
-                <li
-                  key={item}
-                  className="flex items-center gap-2.5 text-white/65 text-sm"
-                >
-                  <span className="text-[#4ade80] shrink-0">✓</span>
-                  {item}
+            <ul className="space-y-2">
+              {coverLinks.map(({ label, to }) => (
+                <li key={label}>
+                  <Link
+                    to={to}
+                    className="group flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm text-slate-300 transition-colors hover:bg-violet-500/10 hover:text-white focus-visible:outline-2 focus-visible:outline-violet-400"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <CheckCircle2
+                        size={16}
+                        aria-hidden="true"
+                        className="shrink-0 text-violet-400"
+                      />
+                      {label}
+                    </span>
+                    <ArrowRight
+                      size={14}
+                      aria-hidden="true"
+                      className="shrink-0 text-slate-600 transition-all group-hover:translate-x-0.5 group-hover:text-violet-400"
+                    />
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
-        </div>
+        </section>
 
-        {/* ── Values ── */}
-        <div className="mb-24">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-10 relative w-fit mx-auto after:content-[''] after:absolute after:left-1/2 after:-bottom-2 after:-translate-x-1/2 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-1000 hover:after:w-[150%]">
-            What we stand for
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {values.map(({ icon, title, desc }) => (
+        {/* Values */}
+        <section>
+          <div className="mb-8 text-center">
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              What we stand for
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              Principles guiding every feature we ship
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {VALUES.map(({ icon: Icon, title, desc }) => (
               <div
                 key={title}
-                className="bg-white/5 border border-white/10 hover:border-white/20 hover:bg-white/8 rounded-2xl p-6 transition-all duration-200"
+                className="rounded-xl border border-white/10 bg-[#161522] p-5 transition-colors hover:border-violet-400/30 sm:p-6"
               >
-                <div className="w-11 h-11 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400 mb-4">
-                  {icon}
+                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
+                  <Icon size={20} aria-hidden="true" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">{title}</h3>
-                <p className="text-white/50 text-sm leading-relaxed">{desc}</p>
+                <h3 className="font-semibold text-white">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                  {desc}
+                </p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* ── Team ── */}
-        <div className="mb-24">
-          <h2 className="text-2xl md:text-3xl font-bold text-center mb-6  relative w-fit mx-auto after:content-[''] after:absolute after:left-1/2 after:-bottom-2 after:-translate-x-1/2 after:w-0 after:h-[2px] after:bg-white after:transition-all after:duration-1000 hover:after:w-[150%]">
-            Meet the team
-          </h2>
-          <p className="text-white/45 text-center text-sm mb-10">
-            The people building a better career future for Sri Lankan graduates
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-            {team.map(({ name, role, bio, initials, gradient }) => (
-              <div
+        {/* Team */}
+        <section>
+          <div className="mb-8 text-center">
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              Meet the team
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              The people building a better career future for Sri Lankan graduates
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {TEAM.map(({ name, role, bio, initials, avatarClass, isMentor }) => (
+              <article
                 key={name}
-                className="flex flex-col bg-white/5 border border-white/10 hover:border-white/20 rounded-2xl p-6 transition-all duration-200 hover:bg-white/8"
+                className={`flex flex-col rounded-xl border bg-[#161522] p-6 transition-colors hover:border-violet-400/40 ${
+                  isMentor ? "border-violet-500/30" : "border-white/10"
+                }`}
               >
-                {/* Avatar */}
-                <div
-                  className={`w-14 h-14 rounded-full bg-linear-to-br ${gradient} flex items-center justify-center text-white font-bold text-lg mb-4 shrink-0`}
-                >
-                  {initials}
+                <div className="mb-4 flex items-center gap-3.5">
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarClass} text-sm font-bold text-white ring-2 ring-violet-500/20`}
+                  >
+                    {initials}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-[0.95rem] font-semibold text-white">
+                      {name}
+                    </h3>
+                    <span
+                      className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        isMentor
+                          ? "bg-violet-500/20 text-violet-300"
+                          : "text-violet-400"
+                      }`}
+                    >
+                      {role}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-white font-semibold text-[0.95rem]">
-                  {name}
-                </p>
-                <p className="text-purple-400 text-xs font-medium mt-0.5 mb-3">
-                  {role}
-                </p>
-                <p className="text-white/50 text-sm leading-relaxed flex-1">
+                <p className="flex-1 text-sm leading-relaxed text-slate-400">
                   {bio}
                 </p>
-              </div>
+              </article>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* ── CTA ── */}
-        <div className="flex flex-col items-center text-center bg-white/5 border border-white/10 rounded-3xl px-4 sm:px-8 py-10 sm:py-14">
-          <h2 className="text-2xl md:text-3xl font-bold mb-3">
-            Ready to find your next opportunity?
-          </h2>
-          <p className="text-white/50 max-w-md mb-8 text-sm leading-relaxed">
-            Explore hundreds of internships and entry-level jobs from top Sri
-            Lankan tech companies, all in one place.
-          </p>
-          <div className="flex flex-wrap gap-4 justify-center">
-            <button
-              onClick={() => navigate("/jobs")}
-              className="px-8 py-3 rounded-full bg-linear-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-semibold text-sm transition-all duration-200 shadow-lg shadow-purple-900/30"
-            >
-              Browse Jobs & Internships →
-            </button>
-            <button
-              onClick={() => navigate("/")}
-              className="px-8 py-3 rounded-full bg-white/10 border border-white/20 hover:bg-white/15 text-white font-semibold text-sm transition-all duration-200"
-            >
-              Back to Home
-            </button>
+        {/* CTA — matches Home page CTA styling */}
+        <section>
+          <div className="mx-auto max-w-3xl rounded-2xl border border-violet-400/25 bg-gradient-to-r from-[#251b37] to-[#322047] px-6 py-10 text-center sm:px-12 sm:py-12">
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              Ready to find your next opportunity?
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-violet-100/80">
+              Explore verified internships, entry-level roles, and guided career
+              roadmaps from Sri Lankan tech teams — all in one place.
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <Link
+                to={primaryCta.to}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#7c3aed] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#6d28d9] focus-visible:outline-2 focus-visible:outline-white"
+              >
+                {primaryCta.label} <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+              <Link
+                to={secondaryCta.to}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#161522]/70 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:border-violet-300/40 hover:bg-[#161522] focus-visible:outline-2 focus-visible:outline-violet-300"
+              >
+                {secondaryCta.label}
+              </Link>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-5 py-3 text-sm font-medium text-violet-100/80 transition hover:border-white/25 hover:text-white focus-visible:outline-2 focus-visible:outline-violet-300"
+              >
+                Back to Home
+              </Link>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
-};
-
-export default AboutUs;
+}
