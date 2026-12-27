@@ -1,3 +1,4 @@
+import { useApplication } from './useApplication.js'
 import { guideUrl, resourceFor, overviewParts } from '../roadmap/learningPlan.js'
 import { useStudy } from '../roadmap/useStudy.js'
 import { useEffect, useState } from 'react'
@@ -35,6 +36,7 @@ function formatDate(value) {
 
 export default function JobDetails() {
   const { id } = useParams()
+  const application = useApplication(id)
   const [job, setJob] = useState(null)
   const [resourceMap, setResourceMap] = useState(() => Object.create(null))
   const [loading, setLoading] = useState(true)
@@ -185,7 +187,8 @@ export default function JobDetails() {
               to={`/jobs/${job.id}/apply`}
               className="inline-flex items-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white hover:bg-[#6d28d9]"
             >
-              Apply with CV
+              {application.loading ? 'Checking application…' : application.error ? 'Check application' :
+                application.record ? 'Already applied · ' + application.record.status : 'Apply with CV'}
               <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           </div>
@@ -276,7 +279,7 @@ export default function JobDetails() {
             <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
               <h2 className="m-0 text-base font-bold text-white">CV attachment</h2>
               <p className="mb-0 mt-2 text-sm text-slate-400">
-                Attach a PDF CV to your student profile before applying.
+                {application.record ? 'Open your application to manage your CV.' : 'Attach a PDF up to 2 MB when applying.'}
               </p>
             </section>
           </aside>

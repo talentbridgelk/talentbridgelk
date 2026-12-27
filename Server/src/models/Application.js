@@ -11,6 +11,8 @@ const applicationSchema = new mongoose.Schema(
     studentEmail: { type: String, required: true, trim: true, lowercase: true },
     studentName: { type: String, trim: true, default: '' },
     university: { type: String, trim: true, default: '' },
+    cvPdf: { type: Buffer, select: false },
+    hasCv: { type: Boolean, default: false },
     resumePath: { type: String, trim: true, default: '' },
     resumeLink: { type: String, trim: true, default: '' },
     status: {

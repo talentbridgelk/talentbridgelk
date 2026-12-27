@@ -1,9 +1,31 @@
 import { useMemo, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { apiFetch } from "../../api.js";
+import { apiFetch, getApiUrl } from "../../api.js";
 import { useAuth } from "../auth/authState.js";
 
 export default function EmployerDashboard() {
+  async function downloadCv(id) {
+    try {
+      if (!currentUser?.accessToken) throw new Error("Sign in again to download CVs.")
+      const response = await fetch(getApiUrl('/applications/' + encodeURIComponent(id) + '/cv'), {
+        headers: { Authorization: 'Bearer ' + currentUser.accessToken },
+      })
+      if (!response.ok || !response.headers.get("content-type")?.startsWith("application/pdf")) {
+        const result = await response.json().catch(() => null)
+        throw new Error(result?.message || "CV unavailable.")
+      }
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(await response.blob())
+      link.download = 'CV-' + id + '.pdf'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
+
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("Applicants");
   const [jobs, setJobs] = useState([]);
@@ -469,15 +491,9 @@ export default function EmployerDashboard() {
                       </td>
 
                       <td className="px-5 py-4">
-                        {candidate.signedCvUrl ? (
-                          <a
-                            href={`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}${candidate.signedCvUrl.replace("/api/", "/")}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-violet-400 hover:text-violet-300"
-                          >
-                            View CV
-                          </a>
+                        {candidate.hasCv ? (
+                          <button type="button" className="text-violet-400 hover:text-violet-300"
+                            onClick={() => downloadCv(candidate.id)}>Download CV</button>
                         ) : (
                           <span className="text-gray-500">No CV</span>
                         )}

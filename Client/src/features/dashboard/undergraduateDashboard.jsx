@@ -47,9 +47,9 @@ export default function UndergraduateDashboard() {
           const requiredSkills = job.skills || [];
           const skillMatch = getSkillMatchPercent(requiredSkills, candidateSkills);
           const status =
-            application.status === "shortlisted"
+            application.status?.toLowerCase() === "shortlisted"
               ? "Shortlisted"
-              : application.status === "rejected"
+              : application.status?.toLowerCase() === "rejected"
                 ? "Rejected"
                 : "Pending";
 
@@ -294,6 +294,14 @@ export default function UndergraduateDashboard() {
                           className="font-medium text-purple-400 transition hover:text-purple-300"
                         >
                           View job
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!application.jobId}
+                          onClick={() => navigate(`/jobs/${application.jobId}/apply`)}
+                          className="ml-3 font-medium text-purple-300 hover:text-white"
+                        >
+                          Manage application
                         </button>
                       </td>
                     </tr>

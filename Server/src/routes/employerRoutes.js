@@ -5,7 +5,7 @@ import Job from '../models/Job.js'
 import Application from '../models/Application.js'
 import Profile from '../models/Profile.js'
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js'
-import { createSignedCvUrl } from '../config/supabase.js'
+
 import { sendEmail } from '../config/mailer.js'
 
 const router = Router()
@@ -191,7 +191,7 @@ router.get('/jobs/:id/applicants', async (req, res, next) => {
         studentName: app.studentName || profile?.name || app.studentEmail,
         university: app.university || profile?.university || '',
         skillMatch,
-        signedCvUrl: createSignedCvUrl(app._id, app.resumePath, 300),
+        hasCv: Boolean(app.hasCv),
       }
     })
 
