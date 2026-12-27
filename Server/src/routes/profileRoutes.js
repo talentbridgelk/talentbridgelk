@@ -151,9 +151,9 @@ router.post('/sync', async (req, res, next) => {
     const updates = {
       userId: req.user.id,
       email,
-      ...(name ? { name: String(name).trim() } : {}),
+      ...(role !== 'student' && name ? { name: String(name).trim() } : {}),
       ...(role === 'employer' && organization ? { companyName: String(organization).trim() } : {}),
-      ...(role === 'student' && organization ? { university: String(organization).trim() } : {}),
+
     }
 
     const profile = await Profile.findOneAndUpdate(
@@ -162,6 +162,7 @@ router.post('/sync', async (req, res, next) => {
         $set: updates,
         $setOnInsert: {
           role,
+          ...(role === 'student' ? {name:String(name || '').trim(),university:String(organization || '').trim()} : {}),
           isVerified: role !== 'employer',
           verificationStatus: role === 'employer' ? 'Pending' : 'Verified',
           isActive: true,
@@ -216,7 +217,7 @@ router.put('/me', async (req, res, next) => {
 router.get('/saved', async (req, res, next) => {
   try {
     const profile = await Profile.findOne({ userId: req.user.id })
-      .populate('savedJobs')
+      .populate({path:'savedJobs',match:{reviewStatus:'Approved'}})
       .lean()
     return res.json(profile?.savedJobs || [])
   } catch (err) {
@@ -232,7 +233,7 @@ router.post('/saved/:jobId', async (req, res, next) => {
       return res.status(404).json({ message: 'Job not found.' })
     }
 
-    const job = await Job.findById(jobId).lean()
+    const job = await Job.findOne({_id:jobId, reviewStatus:'Approved', isOpen:true}).lean()
     if (!job) {
       return res.status(404).json({ message: 'Job not found.' })
     }

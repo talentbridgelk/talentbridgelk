@@ -1,7 +1,6 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 
-const aboutUs = () => {
+const AboutUs = () => {
   const navigate = useNavigate();
 
   const team = [
@@ -324,4 +323,4 @@ const aboutUs = () => {
   );
 };
 
-export default aboutUs;
+export default AboutUs;

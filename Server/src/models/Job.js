@@ -25,6 +25,7 @@ const jobSchema = new mongoose.Schema(
     openings: { type: Number, default: 1, min: 1 },
     overview: { type: String, default: '' },
     description: { type: String, default: '' },
+    education: {type:[String],default:[],set:normalizeSkills},
     responsibilities: { type: [String], default: [] },
     skills: {
       type: [String],

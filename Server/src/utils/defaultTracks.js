@@ -238,3 +238,66 @@ export const roadmaps = [
     ],
   },
 ]
+
+// Reuse lessons by ID while keeping completion scoped to the chosen track.
+const lessons = new Map(roadmaps.flatMap(t => t.stages.flatMap(s => s.skills.map(n => [n.id, n]))))
+function lesson(id, name, hours, why, task, url) {
+  return skill(id, name, 'book', 'purple', hours, why, task, url)
+}
+roadmaps.push(
+  {
+    id: 'backend', name: 'Backend Developer', icon: 'db',
+    goal: 'Design a web API and persist job listings.',
+    project: 'Build an API for browsing and saving jobs. Include validation, pagination and automated tests.',
+    stages: [
+      { title: 'Web services', skills: [
+        lessons.get('js'),
+        lesson('node','Node.js',8,'A runtime handles requests and asynchronous work.','Read a JSON file asynchronously and return its rows over HTTP.','https://nodejs.org/en/learn/getting-started/introduction-to-nodejs'),
+        lesson('express','Express',6,'Routing connects requests to business logic.','Implement GET /jobs and return 404 for an unknown job ID.','https://expressjs.com/en/starter/hello-world.html')
+      ] },
+      { title: 'Storage and delivery', skills: [
+        sql, lesson('mongo','MongoDB',8,'Documents can group a listing with its required skills.','Create a local collection and query open jobs by skill.','https://www.mongodb.com/docs/manual/crud/'), docker
+      ] }
+    ]
+  },
+  {
+    id: 'qa', name: 'QA Engineer', icon: 'check',
+    goal: 'Design test cases and automate checks for a web application.',
+    project: 'Test the job search flow with valid, empty and conflicting filters. Attach a reproducible defect report.',
+    stages: [
+      { title: 'Testing basics', skills: [
+        lesson('manual','Manual testing',4,'Boundary cases expose mistakes in form rules.','Write expected results for 0, 1, 50 and 51 skills in a profile.','https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing'),
+        lessons.get('js'), lessons.get('testing')
+      ] },
+      { title: 'Automation', skills: [
+        lesson('playwright','Playwright',6,'Browser checks reproduce user journeys.','Test a search and assert that clearing filters restores all listings.','https://playwright.dev/docs/intro'),
+        lesson('postman','Postman',4,'API checks isolate server behaviour.','Check status and response shape for a local job search.','https://learning.postman.com/docs/getting-started/overview/'), actions
+      ] }
+    ]
+  },
+  {
+    id: 'mobile', name: 'Mobile Developer', icon: 'code',
+    goal: 'Build an accessible mobile job search experience.',
+    project: 'Build a mobile shortlist with saved jobs, offline feedback and an accessible detail screen.',
+    stages: [
+      { title: 'Interface basics', skills: [lessons.get('js'), lessons.get('react'), lessons.get('ts')] },
+      { title: 'Mobile experience', skills: [
+        lesson('native','React Native',10,'Native components bring React interfaces to phones.','Render a scrollable list of job cards and open a detail view.','https://reactnative.dev/docs/getting-started'),
+        lesson('expo','Expo',5,'A device preview helps catch layout problems early.','Preview the shortlist on a phone and check text scaling.','https://docs.expo.dev/tutorial/introduction/'), lessons.get('a11y')
+      ] }
+    ]
+  },
+  {
+    id: 'engineering', name: 'Data Engineer', icon: 'table',
+    goal: 'Prepare reliable datasets for reporting and analytics.',
+    project: 'Import a CSV of openings daily, flag duplicates and publish a summary of data quality.',
+    stages: [
+      { title: 'Data preparation', skills: [python, sql, pandas] },
+      { title: 'Reliable pipelines', skills: [
+        lessons.get('checks'),
+        lesson('spark','Apache Spark',8,'Distributed processing supports larger datasets.','Group a local dataset by employer and compare counts with SQL.','https://spark.apache.org/docs/latest/quick-start.html'),
+        lesson('airflow','Apache Airflow',8,'Scheduled tasks make imports repeatable.','Define a workflow that validates a file before importing it.','https://airflow.apache.org/docs/apache-airflow/stable/tutorial/index.html')
+      ] }
+    ]
+  }
+)

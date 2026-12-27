@@ -1,3 +1,4 @@
+import { guideUrl, resourceFor, overviewParts } from '../roadmap/learningPlan.js'
 import { useStudy } from '../roadmap/useStudy.js'
 import { useEffect, useState } from 'react'
 import {
@@ -65,13 +66,14 @@ export default function JobDetails() {
         setJob({
           ...data,
           id: data._id || data.id || id,
-          description: data.description || data.overview || '',
-          ...splitRequirements(data.skills),
+          paragraphs: overviewParts(data.overview, data.description),
+          skills: splitRequirements(data.skills).skills,
+          education: [...new Set([...(data.education || []), ...splitRequirements(data.skills).education])],
         })
         const map = Object.create(null)
         if (Array.isArray(resources)) {
           for (const r of resources) {
-            if (r?.skill && /^https:\/\//i.test(r.url)) map[skillKey(r.skill)] = r.url
+            if (r?.skill && guideUrl(r.url)) map[skillKey(r.skill)] = r.url
           }
         }
         setResourceMap(map)
@@ -193,14 +195,7 @@ export default function JobDetails() {
           <div className="grid gap-5">
             <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
               <h2 className="m-0 text-lg font-bold text-white">Role overview</h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-300">
-                {job.overview || job.description || 'No role summary provided.'}
-              </p>
-              {job.description && job.description !== job.overview && (
-                <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-300">
-                  {job.description}
-                </p>
-              )}
+              {job.paragraphs.map(text => <p key={text} className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-300">{text}</p>)}
               <dl className="mt-5 grid gap-3 sm:grid-cols-3">
                 {[
                   ['Duration', job.duration || 'Not specified'],
@@ -256,7 +251,7 @@ export default function JobDetails() {
                     <li key={skill}>
                       <a
                         className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0c15] p-3 text-sm text-violet-200 hover:border-violet-400"
-                        href={resourceMap[skillKey(skill)] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
+                        href={resourceFor(skill,resourceMap[skillKey(skill)]).url}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

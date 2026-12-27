@@ -1,3 +1,4 @@
+import { getSkillMatchPercent } from '../utils/applicantMatch.js'
 import { Router } from 'express'
 import mongoose from 'mongoose'
 import Job from '../models/Job.js'
@@ -48,7 +49,7 @@ router.post('/jobs', async (req, res, next) => {
       openings,
       description,
       responsibilities,
-      skills,
+      skills, education, category, workMode,
     } = req.body
 
     if (!title || !company || !location) {
@@ -66,6 +67,7 @@ router.post('/jobs', async (req, res, next) => {
       openings,
       description,
       responsibilities: Array.isArray(responsibilities) ? responsibilities : [],
+      category, workMode, education: Array.isArray(education) ? education : [],
       skills: Array.isArray(skills) ? skills : [],
       // All new job posts wait for admin review before appearing publicly
       isOpen: false,
@@ -106,7 +108,7 @@ router.put('/jobs/:id', async (req, res, next) => {
       'openings',
       'description',
       'responsibilities',
-      'skills',
+      'skills', 'education', 'category', 'workMode',
       'isOpen',
     ]
 
@@ -116,6 +118,11 @@ router.put('/jobs/:id', async (req, res, next) => {
       }
     }
 
+    if (allowedFields.some(field => field !== 'isOpen' && job.isModified(field))) {
+      job.reviewStatus = 'Pending'
+      job.moderationReason = ''
+    }
+    if (job.reviewStatus !== 'Approved') job.isOpen = false
     await job.save()
     return res.json(job)
   } catch (err) {
@@ -177,12 +184,7 @@ router.get('/jobs/:id/applicants', async (req, res, next) => {
     const result = applications.map((app) => {
       const profile = profilesByUserId.get(app.studentId)
       const candidateSkills = profile?.skills || []
-      const matchedSkills = requiredSkills.filter((skill) =>
-        candidateSkills.some((candidateSkill) => candidateSkill.toLowerCase() === skill.toLowerCase())
-      )
-      const skillMatch = requiredSkills.length
-        ? Math.round((matchedSkills.length / requiredSkills.length) * 100)
-        : 0
+      const skillMatch = getSkillMatchPercent(requiredSkills, candidateSkills)
 
       return {
         ...app,

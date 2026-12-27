@@ -365,26 +365,35 @@ export default function Roadmap() {
     }
   }, [attempt])
 
+  const [chosen, choose] = useState(null)
+  const [recommendation, recommend] = useState(null)
+  const profile = study.data
+  const manual = chosen?.owner === profile?.email && chosen?.id
+  const suggested = recommendation?.owner === profile?.email && recommendation?.id
+  const active = profile
+    ? [manual, profile.target, suggested].map(id=>tracks.find(t=>t.id===id)).find(Boolean)
+      || bestPath(tracks,profile.skills) || tracks[0]
+    : role
+
   useEffect(() => {
-    if (!role) return
+    if (!active) return
     const previousTitle = document.title
-    document.title = role.name + ' Roadmap | TalentBridgeLK'
-    try {
-      sessionStorage.setItem('tblk.roadmap.role', role.id)
-    } catch {
-      // The current role remains usable without browser storage.
+    document.title = active.name + ' Roadmap | TalentBridgeLK'
+    if (!profile) {
+      try {
+        sessionStorage.setItem('tblk.roadmap.role', active.id)
+      } catch {
+        // Browser storage is optional for guest navigation.
+      }
     }
     return () => { document.title = previousTitle }
-  }, [role])
+  }, [active, profile])
 
-  const [chosen, choose] = useState(null)
-  const profile = study.data
-  const active = tracks.find(t=>t.id===((chosen?.owner===profile?.email && chosen?.id) || profile?.target)) || bestPath(tracks,profile?.skills) || role
   const nodes = active?.stages.flatMap(s=>s.skills) || []
   const known = nodes.filter(s=>profile?.skills.some(v=>canonical(v)===canonical(s.name))).map(s=>s.id)
   const ids = profile ? nodes.filter(s=>known.includes(s.id)||profile.completed.includes(encodeURIComponent(active.id)+':'+s.id)).map(s=>s.id) : []
   function save(ids) {
-    if (profile) { choose({owner:profile.email,id:active.id}); return study.write('/track',{track:active.id,done:ids.filter(id=>!known.includes(id))}) }
+    if (profile) { choose({owner:profile.email,id:active.id}); return study.write('/track',{track:active.id,done:ids.filter(id=>!known.includes(id)||profile.completed.includes(encodeURIComponent(active.id)+':'+id))}) }
     if (!role) return
     setProgress({ ...progress, [role.id]: ids })
     try {
@@ -420,11 +429,11 @@ export default function Roadmap() {
           </div>
         ) : (
           <>
-            <RoleTabs tracks={tracks} current={active} select={t=>{choose({owner:profile?.email,id:t.id});setRole(t)}} />
+            <RoleTabs tracks={tracks} current={active} select={t=>{profile ? choose({owner:profile.email,id:t.id}) : setRole(t)}} />
             {study.loading ? <p role="status">Loading your study plan…</p> : study.error ?
               <div className="pl" role="alert">{study.error} <button onClick={study.retry}>Retry</button></div> :
               profile ? <>
-                <Planner key={profile.email} study={study} tracks={tracks} role={active}/>
+                <Planner key={profile.email} study={study} tracks={tracks} role={active} recommend={recommend} select={id=>choose(id ? {owner:profile.email,id} : null)}/>
                 <p className="rm-note" role="status">{study.busy?'Saving…':'Your path includes profile skills and completed lessons. Edit profile to change matching.'}</p>
                 <RolePath key={profile.email+active.id} role={active} progress={ids} known={known} save={save}/>
               </> : <>
