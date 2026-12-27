@@ -32,7 +32,7 @@ router.get('/stats', async (_req, res, next) => {
       Admin.countDocuments(),
       Employer.countDocuments({ isVerified: false }),
       Job.countDocuments(),
-      Job.countDocuments({ isOpen: true }),
+      Job.countDocuments({ isOpen: true, reviewStatus: 'Approved' }),
       Application.countDocuments(),
     ])
 

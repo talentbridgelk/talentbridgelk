@@ -1,9 +1,6 @@
 import {
   ArrowUpRight,
   Mail,
-  BriefcaseBusiness,
-  Map,
-  Search,
 } from "lucide-react";
 
 const Footer = () => {

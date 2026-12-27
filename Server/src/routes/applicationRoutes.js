@@ -22,7 +22,7 @@ router.post('/', requireAuth, requireRole('student'), async (req, res, next) => 
       return res.status(400).json({ message: 'Please upload a PDF CV to your profile before applying.' })
     }
 
-    const job = await Job.findOne({ _id: jobId, isOpen: true }).lean()
+    const job = await Job.findOne({ _id: jobId, isOpen: true, reviewStatus: 'Approved' }).lean()
     if (!job) {
       return res.status(404).json({ message: 'Job not found or no longer accepting applications.' })
     }

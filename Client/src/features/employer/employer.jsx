@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../api.js";
 import { useAuth } from "../auth/authState.js";
@@ -18,7 +18,7 @@ export default function EmployerDashboard() {
     type: "",
     location: "",
     description: "",
-    requirements: "",
+    requirements: "", technical: "", education: "", category: "", workMode: "Hybrid",
   });
 
   const isEmployerVerified =
@@ -28,12 +28,12 @@ export default function EmployerDashboard() {
     ? "Verified"
     : employerProfile?.verificationStatus || "Pending";
 
-  const authHeaders = {
+  const authHeaders = useMemo(() => ({
     "x-user-id": currentUser?.id || "",
     "x-user-email": currentUser?.email || "",
     "x-user-role": "employer",
     ...(currentUser?.accessToken ? { Authorization: `Bearer ${currentUser.accessToken}` } : {}),
-  };
+  }), [currentUser]);
 
   useEffect(() => {
     if (!currentUser?.id) return;
@@ -52,7 +52,7 @@ export default function EmployerDashboard() {
 
         const jobList = Array.isArray(ownedJobs) ? ownedJobs : [];
         const normalizedJobs = jobList.map((job) => {
-          const reviewStatus = job.reviewStatus || (job.isOpen ? "Approved" : "Pending");
+          const reviewStatus = job.reviewStatus || "Pending";
           const status =
             reviewStatus === "Approved" && job.isOpen
               ? "Published"
@@ -82,7 +82,7 @@ export default function EmployerDashboard() {
                 id: applicant._id || applicant.id,
                 name: applicant.studentName || applicant.studentEmail || "Unknown candidate",
                 university: applicant.university || "Not provided",
-                match: `${applicant.skillMatch || 0}%`,
+                match: applicant.skillMatch == null ? "N/A" : `${applicant.skillMatch}%`,
                 status:
                   applicant.status === "shortlisted"
                     ? "Shortlisted"
@@ -119,7 +119,7 @@ export default function EmployerDashboard() {
     return () => {
       active = false;
     };
-  }, [currentUser?.id]);
+  }, [currentUser?.id, authHeaders]);
   const handleExportApplicants = () => {
     const headers = ["Candidate", "University", "Skill Match", "Status"];
 
@@ -175,7 +175,7 @@ export default function EmployerDashboard() {
     setError("");
 
     try {
-      const skills = jobForm.requirements
+      const skills = jobForm.technical
         .split(",")
         .map((skill) => skill.trim())
         .filter(Boolean);
@@ -193,6 +193,9 @@ export default function EmployerDashboard() {
             .map((item) => item.trim())
             .filter(Boolean),
           skills,
+          category: jobForm.category.trim(),
+          workMode: jobForm.workMode,
+          education: jobForm.education.split(/[,\n]/).map(item=>item.trim()).filter(Boolean),
         },
       });
 
@@ -213,7 +216,7 @@ export default function EmployerDashboard() {
         type: "",
         location: "",
         description: "",
-        requirements: "",
+        requirements: "", technical: "", education: "", category: "", workMode: "Hybrid",
       });
       toast.success(
         "Job submitted for admin review. You will see it as Published once approved.",
@@ -704,7 +707,7 @@ export default function EmployerDashboard() {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
-                  Requirements
+                  Responsibilities
                 </label>
                 <textarea
                   rows="4"
@@ -712,11 +715,26 @@ export default function EmployerDashboard() {
                   onChange={(e) =>
                     setJobForm({ ...jobForm, requirements: e.target.value })
                   }
-                  placeholder="Enter job requirements"
+                  placeholder="One responsibility per line"
                   className="w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
                 />
               </div>
 
+              {[
+                ["technical","Technical skills","React, JavaScript, CSS"],
+                ["education","Education (optional)","BSc in Computer Science"],
+                ["category","Career category","Frontend Development"]
+              ].map(([field,label,hint])=><label key={field} className="block text-sm text-gray-300">
+                {label}
+                <input value={jobForm[field]} onChange={e=>setJobForm({...jobForm,[field]:e.target.value})}
+                  className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0b14] px-4 py-3" placeholder={hint}/>
+              </label>)}
+              <label className="block text-sm">Work mode
+                <select className="ml-3 rounded-lg bg-[#0b0b14] p-3" value={jobForm.workMode}
+                  onChange={e=>setJobForm({...jobForm,workMode:e.target.value})}>
+                  {['Hybrid','Remote','On-site'].map(mode=><option key={mode}>{mode}</option>)}
+                </select>
+              </label>
               <button
                 type="submit"
                 disabled={publishing || !isEmployerVerified}

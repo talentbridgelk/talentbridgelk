@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -10,22 +11,24 @@ import { Toaster } from "react-hot-toast";
 
 import Navbar from "./Components/navbar.jsx";
 import Home from "./features/home/home.jsx";
-import Jobs from "./features/jobs/jobs.jsx";
-import JobDetails from "./features/jobs/jobDetails.jsx";
-import ApplyWithCv from "./features/jobs/applyWithCv.jsx";
-import FAQ from "./features/faq/faq.jsx";
-import AboutUs from "./features/about_us/about_us.jsx";
-import Roadmap from "./features/roadmap/roadmap.jsx";
-import Login from "./features/login/login.jsx";
-import Signup from "./features/signup/signup.jsx";
-import Register from "./features/auth/register.jsx";
-import Admin from "./features/admin/admin.jsx";
-import AdminLogin from "./features/admin/adminLogin.jsx";
+
 import AuthProvider from "./features/auth/AuthProvider.jsx";
 import { useAuth } from "./features/auth/authState.js";
 import Footer from "./Components/footer.jsx";
-import EmployerDashboard from "./features/employer/employer.jsx";
-import UndergraduateDashboard from "./features/dashboard/undergraduateDashboard";
+
+const Jobs = lazy(() => import("./features/jobs/jobs.jsx"));
+const JobDetails = lazy(() => import("./features/jobs/jobDetails.jsx"));
+const ApplyWithCv = lazy(() => import("./features/jobs/applyWithCv.jsx"));
+const FAQ = lazy(() => import("./features/faq/faq.jsx"));
+const AboutUs = lazy(() => import("./features/about_us/about_us.jsx"));
+const Roadmap = lazy(() => import("./features/roadmap/roadmap.jsx"));
+const Login = lazy(() => import("./features/login/login.jsx"));
+const Signup = lazy(() => import("./features/signup/signup.jsx"));
+const Register = lazy(() => import("./features/auth/register.jsx"));
+const Admin = lazy(() => import("./features/admin/admin.jsx"));
+const AdminLogin = lazy(() => import("./features/admin/adminLogin.jsx"));
+const EmployerDashboard = lazy(() => import("./features/employer/employer.jsx"));
+const UndergraduateDashboard = lazy(() => import("./features/dashboard/undergraduateDashboard"));
 
 function JobsRoute() {
   const { search } = useLocation();
@@ -113,6 +116,7 @@ export default function App() {
         {/* Shared navigation */}
         <Navbar />
 
+        <Suspense fallback={<main role="status" className="min-h-screen bg-slate-950 p-10 text-white">Loading page…</main>}>
         <Routes>
           {/* Homepage */}
           <Route path="/" element={<Home />} />
@@ -168,6 +172,7 @@ export default function App() {
             }
           />
         </Routes>
+        </Suspense>
 
         <Footer />
       </BrowserRouter>

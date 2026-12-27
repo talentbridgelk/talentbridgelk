@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   Briefcase,
@@ -39,7 +39,6 @@ import {
   buildAuditCsv,
   validateEmployerDecision,
   validateFilterQuery,
-  validateJobAction,
   validateUserAction,
 } from "./data/adminValidation.js";
 import {
@@ -107,11 +106,11 @@ export default function Admin() {
   const [applications, setApplications] = useState([]);
   const [auditLog, setAuditLog] = useState([]);
 
-  const getAdminHeaders = () => ({
+  const getAdminHeaders = useCallback(() => ({
     "x-user-id": currentUser?.id || "usr-admin-1",
     "x-user-role": "admin",
     "x-user-email": currentUser?.email || "admin@talentbridgelk.lk",
-  });
+  }), [currentUser]);
 
   useEffect(() => {
     const adminHeaders = getAdminHeaders();
@@ -126,7 +125,7 @@ export default function Admin() {
         if (!active) return;
 
         const mappedJobs = (Array.isArray(jobsData) ? jobsData : []).map((j) => {
-          const reviewStatus = j.reviewStatus || (j.isOpen ? "Approved" : "Pending");
+          const reviewStatus = j.reviewStatus || "Pending";
           const status =
             reviewStatus === "Pending"
               ? "Pending"
@@ -210,7 +209,7 @@ export default function Admin() {
     return () => {
       active = false;
     };
-  }, [currentUser]);
+  }, [currentUser, getAdminHeaders]);
 
   const [actionModal, setActionModal] = useState(null);
   const [reviewEmployer, setReviewEmployer] = useState(null);

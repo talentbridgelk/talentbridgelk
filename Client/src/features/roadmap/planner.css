@@ -23,3 +23,12 @@
 .tb-roadmap .rm-overview progress::-webkit-progress-value{background:#ac8cff}
 .tb-roadmap .rm-overview progress::-webkit-progress-bar{background:#3a324d}
 @media(max-width:700px){.pl-cols,.pl-grid{grid-template-columns:1fr}.pl-grid>div{display:flex;align-items:center;gap:12px;padding:10px}.pl-grid strong{font-size:20px}}
+.pl-levels{display:grid;gap:.55rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+.pl-levels>div{display:flex;align-items:center;gap:.4rem;padding:.5rem;background:#ffffff08;border:1px solid #ffffff16;border-radius:14px}
+.pl-levels strong{flex:1;min-width:0}
+.pl-levels select{max-width:55%}
+.pl-complete{display:block;accent-color:#b397ff;height:7px;width:min(260px,100%);margin-top:8px}
+.pl fieldset{min-width:0}
+.pl :focus-visible{outline:2px solid #c6afff;outline-offset:3px}
+.pl #pl-target-job{flex:1;min-width:min(220px,100%);text-overflow:ellipsis}
+.pl .pl-cols>div{min-width:0}

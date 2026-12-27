@@ -1,3 +1,4 @@
+import { guideUrl } from '../roadmap/learningPlan.js'
 import { useStudy } from '../roadmap/useStudy.js'
 import { useEffect, useState } from 'react'
 import {
@@ -66,12 +67,13 @@ export default function JobDetails() {
           ...data,
           id: data._id || data.id || id,
           description: data.description || data.overview || '',
-          ...splitRequirements(data.skills),
+          skills: splitRequirements(data.skills).skills,
+          education: [...new Set([...(data.education || []), ...splitRequirements(data.skills).education])],
         })
         const map = Object.create(null)
         if (Array.isArray(resources)) {
           for (const r of resources) {
-            if (r?.skill && /^https:\/\//i.test(r.url)) map[skillKey(r.skill)] = r.url
+            if (r?.skill && guideUrl(r.url)) map[skillKey(r.skill)] = r.url
           }
         }
         setResourceMap(map)
@@ -256,7 +258,7 @@ export default function JobDetails() {
                     <li key={skill}>
                       <a
                         className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0c15] p-3 text-sm text-violet-200 hover:border-violet-400"
-                        href={resourceMap[skillKey(skill)] || `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(skill)}`}
+                        href={resourceMap[skillKey(skill)] || `https://www.google.com/search?q=${encodeURIComponent(skill + " official documentation tutorial")}`}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

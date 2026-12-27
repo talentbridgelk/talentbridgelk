@@ -551,7 +551,7 @@ export default function Signup() {
                   </div>
 
                   <button
-                    type="submit"
+                    type="submit" disabled={submitting}
                     className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-[#7c3aed]/25 transition hover:bg-violet-500 focus-visible:ring-2 focus-visible:ring-violet-300 focus-visible:outline-none"
                   >
                     <UserPlus size={16} />

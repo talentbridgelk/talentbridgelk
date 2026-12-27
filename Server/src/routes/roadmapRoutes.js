@@ -5,7 +5,7 @@ import Profile from '../models/Profile.js'
 import LearningResource from '../models/LearningResource.js'
 import { loadTracks, guides } from '../utils/catalog.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
-import { deduplicateSkills } from '../utils/learningResources.js'
+import { deduplicateSkills, normalizeSkill } from '../utils/learningResources.js'
 
 const router = Router()
 
@@ -42,7 +42,7 @@ router.get('/summary/all', async (req, res, next) => {
       LearningResource.find().lean(),
     ])
 
-    const resourceMap = new Map(resources.map((r) => [r.skill.toLowerCase(), r]))
+    const resourceMap = new Map(resources.map((r) => [normalizeSkill(r.skill), r]))
     const userSkillSet = new Set(deduplicateSkills(profile?.skills || []).keys())
     const demandMap = new Map()
 
@@ -103,7 +103,7 @@ router.get('/:jobId', async (req, res, next) => {
       })
     }
 
-    const resourceMap = new Map(resources.map((r) => [r.skill.toLowerCase(), r]))
+    const resourceMap = new Map(resources.map((r) => [normalizeSkill(r.skill), r]))
     const userSkillSet = new Set(deduplicateSkills(profile?.skills || []).keys())
     const matchedSkills = []
     const missingSkills = []

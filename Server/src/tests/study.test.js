@@ -1,3 +1,4 @@
+import Student from '../models/Student.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import express from 'express'
@@ -27,6 +28,7 @@ test('Student identity, skill profile and progress writes with isolated fixtures
   t.mock.method(Progress,'findById',id=>query({completed:[id]}))
   t.mock.method(CareerRoadmap,'find',()=>query([{id:'web',stages:[{skills:[{id:'html'}]}]}]))
   const record=t.mock.method(Progress.collection,'updateOne',async()=>({}))
+  const mirror=t.mock.method(Student,'updateOne',async()=>({}))
   const save=t.mock.method(Profile,'updateOne',async()=>({}))
   const app=express()
   app.use(express.json(),study)
@@ -46,6 +48,8 @@ test('Student identity, skill profile and progress writes with isolated fixtures
     assert.deepEqual(response.completed,[id])
   }
   assert.equal((await request('one','',{name:'Test',university:'',degree:'',skills:['CSS']})).status,200)
+  assert.deepEqual(mirror.mock.calls[0].arguments[0],{userId:'one'})
+  assert.equal((await request('one','',{name:'A',university:'',degree:'',skills:[],weeklyHours:99})).status,400)
   assert.deepEqual(save.mock.calls[0].arguments[0],{userId:'one'})
   assert.equal((await request('two','track',{track:'web',done:['unknown']})).status,400)
   assert.equal((await request('two','track',{track:'web',done:['html']})).status,200)
