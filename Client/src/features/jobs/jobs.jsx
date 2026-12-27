@@ -1,9 +1,12 @@
+import { useStudy } from '../roadmap/useStudy.js'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import JobCard from './components/JobCard.jsx'
 import JobFilters from './components/JobFilters.jsx'
 import searchIcon from './assets/search.svg'
-import { mockJobs } from './data/mockJobs.js'
+import { apiFetch } from '../../api.js'
+import { getSkillMatchPercent, rank } from './data/skillMatch.js'
+
 import {
   filterJobs,
   getOptions,
@@ -22,6 +25,8 @@ const filterLabels = {
 }
 
 export default function Jobs() {
+  const study = useStudy()
+  const profile = study.data
   // Initialize filters using the URL search parameter
   const [filters, setFilters] = useState(() => {
     const searchParams = new URLSearchParams(window.location.search)
@@ -32,14 +37,47 @@ export default function Jobs() {
     }
   })
 
-  const [sort, setSort] = useState('default')
+  const [jobs, setJobs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [preference, setSort] = useState(null)
+  const sort = profile?.skills?.length ? preference ?? 'match'
+    : preference === 'match' ? 'default' : preference ?? 'default'
 
-  const locations = getOptions(mockJobs, 'location')
-  const categories = getOptions(mockJobs, 'category')
-  const workModes = getOptions(mockJobs, 'workMode')
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    apiFetch('/jobs')
+      .then((data) => {
+        if (!active) return
+        const normalized = Array.isArray(data)
+          ? data.map((job) => ({
+              ...job,
+              id: job._id || job.id,
+              description: job.description || job.overview || '',
+            }))
+          : []
+        setJobs(normalized)
+      })
+      .catch((err) => {
+        if (!active) return
+        setError(err.message || 'Unable to load opportunities right now.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
-  const visibleJobs = sortJobs(
-    filterJobs(mockJobs, filters),
+  const locations = getOptions(jobs, 'location')
+  const categories = getOptions(jobs, 'category')
+  const workModes = getOptions(jobs, 'workMode')
+
+  const visibleJobs = sort === 'match' && profile ? rank(filterJobs(jobs, filters),profile.skills) : sortJobs(
+    filterJobs(jobs, filters),
     sort
   )
 
@@ -47,7 +85,7 @@ export default function Jobs() {
     ([, value]) => value.trim()
   )
 
-  const internshipCount = mockJobs.filter(
+  const internshipCount = jobs.filter(
     (job) => job.type === 'Internship'
   ).length
 
@@ -110,7 +148,7 @@ export default function Jobs() {
           {/* Opportunity statistics */}
           <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-300">
             <span className="tb-jobs-badge">
-              {mockJobs.length} demo opportunities
+              {jobs.length} live opportunities
             </span>
 
             <span className="tb-jobs-badge">
@@ -152,11 +190,11 @@ export default function Jobs() {
                   aria-live="polite"
                   className="mt-1 text-sm text-slate-400"
                 >
-                  {visibleJobs.length}{' '}
-                  {visibleJobs.length === 1
-                    ? 'opportunity'
-                    : 'opportunities'}{' '}
-                  found · Demo listings
+                  {loading
+                    ? 'Loading opportunities...'
+                    : `${visibleJobs.length} ${
+                        visibleJobs.length === 1 ? 'opportunity' : 'opportunities'
+                      } found`}
                 </p>
               </div>
 
@@ -169,6 +207,7 @@ export default function Jobs() {
                   onChange={(e) => setSort(e.target.value)}
                   className="tb-jobs-field rounded-lg border border-white/10 bg-[#161522] px-3 py-2 text-sm text-slate-100"
                 >
+                  {!!profile?.skills.length && <option value="match">Best skill match</option>}
                   {sortOptions.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -199,11 +238,27 @@ export default function Jobs() {
               </div>
             )}
 
-            {/* Job cards or empty state */}
-            {visibleJobs.length > 0 ? (
+            {/* Job cards, loading, error, or empty state */}
+            {loading ? (
+              <div className="rounded-2xl border border-white/10 bg-[#161522] px-5 py-14 text-center text-sm text-slate-300">
+                Loading opportunities from server...
+              </div>
+            ) : error ? (
+              <div className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-5 py-14 text-center">
+                <h3 className="tb-job-title text-rose-200">
+                  Could not load opportunities
+                </h3>
+                <p className="my-3 text-sm text-rose-100/80">{error}</p>
+              </div>
+            ) : visibleJobs.length > 0 ? (
               <div className="tb-jobs-grid">
                 {visibleJobs.map((job) => (
-                  <JobCard key={job.id} job={job} />
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    study={study}
+                    matchPercent={profile?.skills.length ? getSkillMatchPercent(job.skills, profile.skills) : null}
+                  />
                 ))}
               </div>
             ) : (

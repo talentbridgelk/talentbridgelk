@@ -11,6 +11,7 @@
 .tb-jobs .tb-job-card:hover { border-color: #7652be; box-shadow: 0 8px 24px #08060e55; }
 .tb-jobs .tb-jobs-badge { display: inline-flex; align-items: center; max-width: 100%; overflow-wrap: anywhere; border: 1px solid #ffffff1a; border-radius: 999px; padding: .3rem .65rem; font-size: .75rem; line-height: 1.4; color: #cbd5e1; background: #ffffff08; }
 .tb-jobs .tb-jobs-badge-accent { color: #e0d3ff; background: #7c3aed20; border-color: #a78bfa45; }
+.tb-jobs .tb-jobs-badge-match { color: #e9d5ff; background: #7c3aed24; border-color: #a78bfa50; }
 .tb-jobs .tb-jobs-chip { white-space: normal; text-align: left; gap: .5rem; }
 .tb-jobs .tb-jobs-field { min-width: 0; max-width: 100%; font-family: inherit; }
 .tb-jobs .tb-search-icon { width: 1.25rem; height: 1.25rem; }
