@@ -38,3 +38,23 @@ test('Interest can be a title, a category or a skill alias',()=>{
   assert.equal(focusJobs(jobs,'data')[0],jobs[0])
   assert.equal(focusJobs(jobs,'unrelated').length,0)
 })
+
+import {overviewParts,practicePlan,resourceFor} from './learningPlan.js'
+test('Role overview preserves distinct content only',()=>{
+  assert.deepEqual(overviewParts('', 'Build APIs'),['Build APIs'])
+  assert.deepEqual(overviewParts('Build APIs',' build  APIs '),['Build APIs'])
+  assert.deepEqual(overviewParts('Intro','More'),['Intro','More'])
+})
+test('Extra guides work for aliases and reject unsafe overrides',()=>{
+  for(const skill of ['AWS','Redis','REST APIs','TailwindCSS']){
+    const r=resourceFor(skill,'javascript:bad')
+    assert.ok(r.direct && r.url.startsWith('https://'))
+  }
+  assert.equal(resourceFor('unknown').direct,false)
+})
+test('Practice prioritizes learning and uses different exercises by level',()=>{
+  const rows=practicePlan(['JS','CSS','React'],[{skill:'JavaScript',level:'Advanced'},
+    {skill:'CSS',level:'Comfortable'},{skill:'React',level:'Learning'}],roadmaps)
+  assert.deepEqual(rows.map(r=>r.skill),['React','CSS','JS'])
+  assert.equal(new Set(rows.map(r=>r.task)).size,3)
+})

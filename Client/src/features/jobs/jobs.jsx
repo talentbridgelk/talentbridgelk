@@ -39,7 +39,9 @@ export default function Jobs() {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [sort, setSort] = useState('default')
+  const [preference, setSort] = useState(null)
+  const sort = profile?.skills?.length ? preference ?? 'match'
+    : preference === 'match' ? 'default' : preference ?? 'default'
 
   useEffect(() => {
     let active = true

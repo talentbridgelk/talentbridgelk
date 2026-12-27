@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../api.js'
 import { key,unique,rank,splitRequirements } from '../jobs/data/skillMatch.js'
-import { buildPlan, weeklyPlan, focusJobs } from './learningPlan.js'
+import { buildPlan, practicePlan, weeklyPlan, focusJobs } from './learningPlan.js'
 import './planner.css'
 
 function Editor({study,choices,close}) {
@@ -72,6 +72,7 @@ export default function Planner({study,tracks,role,select,recommend}) {
   const learned=tracks.flatMap(t=>t.stages.flatMap(s=>s.skills.filter(x=>p.completed.includes(encodeURIComponent(t.id)+':'+x.id)).map(x=>x.name)))
   const ready=unique(learned).filter(s=>!p.skills.some(x=>key(x)===key(s)))
   const choices=unique([...nodes.map(x=>x.name),...splitRequirements(jobs.flatMap(j=>j.skills)).skills])
+  const practice=practicePlan(have,p.levels,tracks)
   const schedule=weeklyPlan(needs,p.weeklyHours)
   const completeness=[p.name,p.degree,p.university,p.careerInterest,p.skills.length].filter(Boolean).length*20
   return <section className="pl">
@@ -82,9 +83,9 @@ export default function Planner({study,tracks,role,select,recommend}) {
     <button onClick={()=>edit(!editing)}>{editing?'Close editor':'Edit profile'}</button>
     <Link to="/dashboard">Dashboard ↗</Link></div>
     {!editing && !!ready.length && <div className="pl-line"><span>Completed lessons · add to profile?</span>{ready.map(skill=>
-      <button key={skill} disabled={study.busy} onClick={()=>study.write('',{...pick(p),skills:unique([...p.skills,skill])})}>+ {skill}</button>)}</div>}
+      <button key={skill} disabled={study.busy || p.skills.length>=50} onClick={()=>study.write('',{...pick(p),skills:unique([...p.skills,skill])})}>+ {skill}</button>)}</div>}
     {editing && <Editor study={study} choices={choices} close={()=>edit(false)}/>}
-    <div className="pl-line"><span>Target · {tracks.find(t=>t.id===p.target)?.name||'Choose a track above'}</span>
+    <div className="pl-line"><span>Viewing · {role.name} · Saved target · {tracks.find(t=>t.id===p.target)?.name||'Not set'}</span>
       {p.target && <button disabled={study.busy} onClick={()=>{select(null);study.write('/track',{track:''})}}>Clear saved target</button>}
       {role.id!==p.target&&<button disabled={study.busy} onClick={()=>study.write('/track',{track:role.id})}>Set {role.name} as target</button>}</div>
     {!job && !category && p.careerInterest && <div className="pl-line"><span>{allOpen?'All interests':'Interest · '+p.careerInterest}</span>
@@ -109,14 +110,14 @@ export default function Planner({study,tracks,role,select,recommend}) {
       <div key={label}><strong>{n}</strong>{label}</div>)}</div>
     <p>{scope.length} open listings · Counts unique requirements across the selection. Only saved profile skills affect your match.</p>
     {!!have.length&&<p>Matched · {have.join(' · ')}</p>}
-    <div className="pl-cols"><div><h3>Learning priorities</h3>
+    <div className="pl-cols pl-results"><div><h3>Learning priorities</h3>
     {!needs.length&&<p>{all.length?'All listed requirements covered.':'No requirements to compare.'}</p>}
-    {suggested && <p>Closest learning path · {suggested.name}</p>}
+    {suggested && <p>Most skill overlap with {selected ? selected.title : "these openings"} · {suggested.name}</p>}
     {suggested && suggested.id!==role.id && <button onClick={()=>select(suggested.id)}>Explore {suggested.name} milestones →</button>}
     {!!needs.length && <p>Ordered by demand, then learning path. Start with {needs[0].skill}.</p>}
-    {!!needs.length && <p>Plan · {p.weeklyHours} h/week. Unlisted durations use a 2-hour starter exercise.</p>}
+    {!!needs.length && <p>Saved budget · {p.weeklyHours} h/week · {schedule.at(-1).week} ends the plan. Unlisted durations use a 2-hour starter exercise.</p>}
     {schedule.map(({skill,count,task,duration,week,url,direct},index)=>{
-      return <details key={skill} open={index===0}><summary>{week} · {skill} · {count} {count===1?'job':'jobs'}</summary>
+      return <details key={skill} open={index===0}><summary><span className="pl-week">{week}</span> {skill} <span className="pl-count"> · {count} {count===1?'job':'jobs'}</span></summary>
         <p>{task}</p>
         <p>Practice · {duration} h</p>
         <div className="pl-line"><a href={url} target="_blank" rel="noreferrer">{direct?'Study guide':'Search resources'} ↗</a>
@@ -125,7 +126,15 @@ export default function Planner({study,tracks,role,select,recommend}) {
     {scope.filter(j=>j.score>0).slice(0,5).map(j=><div className="pl-job" key={j._id}><Link to={'/jobs/'+j._id}>{j.title} ↗</Link>
       <p>{j.company} · {j.score}% match</p><button onClick={()=>change({job:j._id})}>See skill gaps →</button></div>)}
     {!scope.some(j=>j.score>0)&&<p>{!scope.length ? 'No published openings in this selection.' : !all.length ? 'No technical skills listed for these openings.' : 'Add relevant profile skills or explore other jobs.'}</p>}
-    <Link to="/jobs">Explore jobs →</Link></div></div></>}
+    <Link to="/jobs">Explore jobs →</Link>
+    {!!practice.length && <section><h3>Practice your matched skills</h3>
+      <p>Optional exercises based on your levels. These do not change your match or weekly schedule.</p>
+      {practice.map(item=><details key={item.skill}>
+        <summary>{item.skill} · {item.level}</summary>
+        <p>{item.task}</p>
+        <a href={item.url} target="_blank" rel="noreferrer">{item.direct?'Study guide':'Search resources'} ↗</a>
+      </details>)}
+    </section>}</div></div></>}
   </section>
 }
 function pick({name,degree,university,weeklyHours,careerInterest,levels}){return {name,degree,university,weeklyHours,careerInterest,levels}}

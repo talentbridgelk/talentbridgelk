@@ -54,7 +54,9 @@ router.put('/',async (req,res)=>{
   const valid=s=>typeof s==='string' && s.length<=150
   if (![name,university,degree].every(valid)||!Array.isArray(skills)||skills.length>50||skills.some(s=>!valid(s)||s.length>100))
     return res.status(400).json({message:'Use up to 50 skills, max 100 characters each.'})
-  const {careerInterest='',weeklyHours=5,levels=[]}=req.body
+  const previous=req.student.profile
+  const {careerInterest=previous?.careerInterest??'',weeklyHours=previous?.weeklyHours??5,
+    levels=(previous?.levels||[]).filter(item=>skills.includes(item.skill))}=req.body
   if(!valid(careerInterest)||careerInterest.length>120||!Number.isInteger(weeklyHours)||weeklyHours<1||weeklyHours>40||
     !Array.isArray(levels)||levels.length>50||levels.some(x=>!skills.includes(x?.skill)||!['Learning','Comfortable','Advanced'].includes(x.level)))
     return res.status(400).json({message:'Check career interest, skill levels and weekly hours.'})

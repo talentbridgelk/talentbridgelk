@@ -32,3 +32,13 @@
 .pl :focus-visible{outline:2px solid #c6afff;outline-offset:3px}
 .pl #pl-target-job{flex:1;min-width:min(220px,100%);text-overflow:ellipsis}
 .pl .pl-cols>div{min-width:0}
+
+.tb-roadmap .pl-results {margin-top:20px;border-top:1px solid #ffffff1c;gap:clamp(16px,3vw,36px)}
+.tb-roadmap .pl-results h3 {font-size:1.15rem;margin:22px 0 12px}
+.tb-roadmap .pl-results p {margin:10px 0;line-height:1.6;font-size:.93rem}
+.pl-results details,.pl-results .pl-job {padding:15px;margin:12px 0;overflow-wrap:anywhere}
+.pl-results details[open] {background:#211b34;border-color:#9b7bea}
+.pl-results summary {line-height:1.8}
+.pl-week {display:inline-block;padding:2px 8px;margin-right:6px;border-radius:7px;background:#352957;color:#e1d6ff;font-size:.85rem}
+.pl-count {font-weight:400;color:#c6bfd9}
+.pl-results summary::marker {color:#bfa5ff}
