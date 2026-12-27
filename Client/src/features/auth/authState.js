@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-export const PENDING_ROLE_KEY = "talentbridgelk_pending_oauth_role";
+export const PENDING_ROLE_KEY = "pending_role";
 export const VALID_ROLES = new Set(["student", "employer", "admin"]);
 export const PUBLIC_ROLES = new Set(["student", "employer"]);
 
@@ -14,6 +14,7 @@ export const AuthContext = createContext({
   signUpWithEmail: async () => ({ error: new Error("Auth provider not initialized") }),
   signInAdmin: async () => ({ error: new Error("Auth provider not initialized") }),
   signInWithGoogle: async () => ({ error: new Error("Auth provider not initialized") }),
+  signOut: async () => {},
   logout: async () => {},
 });
 

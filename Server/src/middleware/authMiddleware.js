@@ -1,51 +1,99 @@
 import Profile from '../models/Profile.js'
 
+const VALID_ROLES = new Set(['student', 'employer', 'admin'])
+
+async function verifySupabaseBearer(authorization) {
+  const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '')
+  const apikey =
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.STUDY_PUBLIC_KEY
+
+  if (!supabaseUrl || !apikey) {
+    return null
+  }
+
+  const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: {
+      Authorization: authorization,
+      apikey,
+    },
+    signal: AbortSignal.timeout(9000),
+  })
+
+  if (!res.ok) {
+    const err = new Error('Invalid or expired Supabase session token.')
+    err.statusCode = 401
+    throw err
+  }
+
+  const user = await res.json()
+  if (!user?.id || !user?.email) {
+    const err = new Error('Invalid Supabase user payload.')
+    err.statusCode = 401
+    throw err
+  }
+
+  const appRole = user.app_metadata?.role
+  const metaRole = user.user_metadata?.role
+  const role = VALID_ROLES.has(appRole)
+    ? appRole
+    : VALID_ROLES.has(metaRole)
+      ? metaRole
+      : 'student'
+
+  return {
+    id: user.id,
+    email: user.email.toLowerCase().trim(),
+    role,
+    provider: user.app_metadata?.provider || 'email',
+  }
+}
+
 /**
- * Auth middleware (Supabase-ready).
- *
- * Currently running without Supabase (`AUTH_MODE=dev` by default).
- * In dev mode, pass:
- *   x-user-id:    <user-uuid-or-id>
- *   x-user-email: <optional email>
- *   x-user-role:  <optional student | employer | admin fallback when no Profile exists>
- *
- * If a MongoDB Profile exists for `userId`, its `role` and `isActive` status
- * always take precedence.
- *
- * TODO (Supabase integration): When `AUTH_MODE=supabase`, verify the Bearer JWT
- * via `supabase.auth.getUser(token)` instead of reading dev headers.
+ * Auth middleware supporting Supabase JWT Bearer verification and dev-mode headers.
+ * - When `Authorization: Bearer <token>` is provided and Supabase env vars exist,
+ *   the token is verified directly against Supabase Auth.
+ * - In `AUTH_MODE=supabase`, a valid Bearer token is strictly required.
+ * - In `AUTH_MODE=dev` without a Bearer token, falls back to `x-user-id` / `x-user-role`.
  */
 export async function requireAuth(req, res, next) {
   try {
     const authMode = (process.env.AUTH_MODE || 'dev').toLowerCase()
+    const authHeader = req.headers.authorization || ''
+    const hasBearer = authHeader.startsWith('Bearer ') && authHeader.length > 10
 
     let userId = null
     let email = ''
     let fallbackRole = 'student'
 
-    if (authMode === 'supabase') {
-      const authHeader = req.headers.authorization || ''
-      if (!authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ message: 'Missing or invalid Authorization Bearer token' })
+    if (hasBearer) {
+      const verified = await verifySupabaseBearer(authHeader)
+      if (verified) {
+        userId = verified.id
+        email = verified.email
+        fallbackRole = verified.role
       }
-      // Placeholder until @supabase/supabase-js is added
-      return res.status(501).json({
-        message: 'Supabase auth mode is not yet connected. Set AUTH_MODE=dev for local development.',
-      })
-    } else {
+    }
+
+    if (!userId) {
+      if (authMode === 'supabase') {
+        return res.status(401).json({ message: 'Missing or invalid Authorization Bearer token.' })
+      }
+
       userId = req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim() : ''
       email = req.headers['x-user-email'] ? String(req.headers['x-user-email']).trim() : ''
       const headerRole = req.headers['x-user-role']
         ? String(req.headers['x-user-role']).trim().toLowerCase()
         : ''
-      if (['student', 'employer', 'admin'].includes(headerRole)) {
+      if (VALID_ROLES.has(headerRole)) {
         fallbackRole = headerRole
       }
     }
 
     if (!userId) {
       return res.status(401).json({
-        message: 'Authentication required. In dev mode, send the x-user-id header.',
+        message: 'Authentication required. Sign in or provide a valid Bearer token.',
       })
     }
 
@@ -53,7 +101,6 @@ export async function requireAuth(req, res, next) {
     try {
       profile = await Profile.findOne({ userId }).lean()
     } catch {
-      // Allow dev health/testing even if DB isn't connected yet
       profile = null
     }
 
@@ -70,6 +117,9 @@ export async function requireAuth(req, res, next) {
 
     return next()
   } catch (err) {
+    if (err?.statusCode === 401) {
+      return res.status(401).json({ message: err.message })
+    }
     return next(err)
   }
 }

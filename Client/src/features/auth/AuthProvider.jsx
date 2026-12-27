@@ -8,23 +8,21 @@ import {
   VALID_ROLES,
 } from "./authState.js";
 
-function syncUserToBackend(mappedUser) {
-  if (!mappedUser?.id || !mappedUser?.email) return;
-  apiFetch("/profile/sync", {
-    method: "POST",
-    headers: {
-      "x-user-id": mappedUser.id,
-      "x-user-email": mappedUser.email,
-      "x-user-role": mappedUser.role,
-    },
-    body: {
-      name: mappedUser.name,
-      organization: mappedUser.organization,
-      provider: mappedUser.provider,
-    },
-  }).catch(() => {
-    // Non-blocking sync
-  });
+function readPendingRole() {
+  try {
+    const raw = window.localStorage.getItem(PENDING_ROLE_KEY);
+    return PUBLIC_ROLES.has(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingRole() {
+  try {
+    window.localStorage.removeItem(PENDING_ROLE_KEY);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function resolveUserRole(user, fallbackRole = null) {
@@ -42,17 +40,7 @@ function mapSupabaseSession(session, fallbackRole = null) {
   const user = session?.user;
   if (!user?.email) return null;
 
-  let pendingRole = null;
-  try {
-    const raw = window.localStorage.getItem(PENDING_ROLE_KEY);
-    if (PUBLIC_ROLES.has(raw)) {
-      pendingRole = raw;
-    }
-    window.localStorage.removeItem(PENDING_ROLE_KEY);
-  } catch {
-    // ignore storage errors
-  }
-
+  const pendingRole = readPendingRole();
   const role = resolveUserRole(user, fallbackRole || pendingRole);
 
   return {
@@ -64,6 +52,35 @@ function mapSupabaseSession(session, fallbackRole = null) {
     provider: user.app_metadata?.provider || "email",
     accessToken: session.access_token || "",
   };
+}
+
+async function syncUserToBackend(mappedUser) {
+  if (!mappedUser?.id || !mappedUser?.email) return null;
+  const pendingRole = readPendingRole();
+
+  try {
+    const profile = await apiFetch("/profile/sync", {
+      method: "POST",
+      headers: {
+        ...(mappedUser.accessToken
+          ? { Authorization: `Bearer ${mappedUser.accessToken}` }
+          : {}),
+        "x-user-id": mappedUser.id,
+        "x-user-email": mappedUser.email,
+        "x-user-role": pendingRole || mappedUser.role,
+      },
+      body: {
+        role: pendingRole || mappedUser.role,
+        name: mappedUser.name,
+        organization: mappedUser.organization,
+        provider: mappedUser.provider,
+      },
+    });
+    clearPendingRole();
+    return profile;
+  } catch {
+    return null;
+  }
 }
 
 export default function AuthProvider({ children }) {
@@ -78,24 +95,39 @@ export default function AuthProvider({ children }) {
 
     let active = true;
 
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (!active) return;
-        const mapped = data?.session ? mapSupabaseSession(data.session) : null;
-        setCurrentUser(mapped);
-        if (mapped) syncUserToBackend(mapped);
-      })
-      .finally(() => {
-        if (active) setAuthLoading(false);
-      });
+    const handleSession = async (session) => {
+      if (!active) return;
+      if (!session?.user) {
+        setCurrentUser(null);
+        setAuthLoading(false);
+        return;
+      }
+
+      const mapped = mapSupabaseSession(session);
+      setCurrentUser(mapped);
+      setAuthLoading(false);
+
+      const syncedProfile = await syncUserToBackend(mapped);
+      if (active && syncedProfile?.role && VALID_ROLES.has(syncedProfile.role)) {
+        setCurrentUser((prev) =>
+          prev && prev.id === mapped.id
+            ? {
+                ...prev,
+                role: syncedProfile.role,
+                name: syncedProfile.name || prev.name,
+                organization: syncedProfile.companyName || prev.organization,
+              }
+            : prev,
+        );
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      handleSession(data?.session || null);
+    });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      const mapped = session ? mapSupabaseSession(session) : null;
-      setCurrentUser(mapped);
-      if (mapped) syncUserToBackend(mapped);
-      setAuthLoading(false);
+      handleSession(session || null);
     });
 
     return () => {
@@ -159,7 +191,6 @@ export default function AuthProvider({ children }) {
         };
       }
 
-      // Validate real email format, Gmail rules, MX record, and duplicate account before creating user
       try {
         await apiFetch("/profile/validate-email", {
           method: "POST",
@@ -236,15 +267,10 @@ export default function AuthProvider({ children }) {
       // ignore storage errors
     }
 
-    const redirectTo =
-      safeRole === "employer"
-        ? `${window.location.origin}/employer`
-        : `${window.location.origin}/`;
-
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo,
+        redirectTo: `${window.location.origin}/`,
         queryParams: {
           prompt: "select_account",
         },
@@ -254,7 +280,8 @@ export default function AuthProvider({ children }) {
     return { data, error };
   }, []);
 
-  const logout = useCallback(async () => {
+  const signOut = useCallback(async () => {
+    clearPendingRole();
     setCurrentUser(null);
     if (supabase) {
       await supabase.auth.signOut().catch(() => {});
@@ -272,7 +299,8 @@ export default function AuthProvider({ children }) {
       signUpWithEmail,
       signInAdmin,
       signInWithGoogle,
-      logout,
+      signOut,
+      logout: signOut,
     }),
     [
       currentUser,
@@ -281,7 +309,7 @@ export default function AuthProvider({ children }) {
       signUpWithEmail,
       signInAdmin,
       signInWithGoogle,
-      logout,
+      signOut,
     ],
   );
 
