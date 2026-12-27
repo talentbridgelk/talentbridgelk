@@ -38,7 +38,7 @@ router.get('/summary/all', async (req, res, next) => {
   try {
     const [profile, openJobs, resources] = await Promise.all([
       Profile.findOne({ userId: req.user.id }).lean(),
-      Job.find({ isOpen: true }).lean(),
+      Job.find({ isOpen: true, reviewStatus: 'Approved' }).lean(),
       LearningResource.find().lean(),
     ])
 
@@ -83,7 +83,7 @@ router.get('/:jobId', async (req, res, next) => {
     }
 
     const [job, profile, resources] = await Promise.all([
-      Job.findById(req.params.jobId).lean(),
+      Job.findOne({ _id: req.params.jobId, reviewStatus: 'Approved' }).lean(),
       Profile.findOne({ userId: req.user.id }).lean(),
       LearningResource.find().lean(),
     ])

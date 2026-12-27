@@ -8,11 +8,10 @@ const router = Router()
 router.get('/', async (req, res, next) => {
   try {
     const { search, type, location, skills, includeClosed } = req.query
-    const filter = {}
+    const filter = { reviewStatus: 'Approved' }
 
     if (includeClosed !== 'true') {
       filter.isOpen = true
-      filter.reviewStatus = 'Approved'
     }
 
     if (search && String(search).trim()) {
@@ -57,7 +56,7 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ message: 'Job not found.' })
     }
 
-    const job = await Job.findById(req.params.id).lean()
+    const job = await Job.findOne({ _id: req.params.id, reviewStatus: 'Approved' }).lean()
     if (!job) {
       return res.status(404).json({ message: 'Job not found.' })
     }

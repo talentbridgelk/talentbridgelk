@@ -9,7 +9,7 @@ import {
 import toast from 'react-hot-toast'
 import { Link, useParams } from 'react-router-dom'
 import { apiFetch } from '../../api.js'
-import { unique, key as skillKey, getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
+import { splitRequirements, key as skillKey, getMissingSkills, getSkillMatchPercent } from './data/skillMatch.js'
 
 function readSavedJobs(key) {
   try {
@@ -66,7 +66,7 @@ export default function JobDetails() {
           ...data,
           id: data._id || data.id || id,
           description: data.description || data.overview || '',
-          skills: unique(Array.isArray(data.skills) ? data.skills : []),
+          ...splitRequirements(data.skills),
         })
         const map = Object.create(null)
         if (Array.isArray(resources)) {
@@ -239,11 +239,16 @@ export default function JobDetails() {
                 <span className="block h-full rounded-full bg-violet-500" style={{ width: (matchPercent ?? 0)+"%" }} />
               </div>
               <p className="mt-3 text-sm text-slate-400">
-                {userSkills.length
+                {!job.skills.length ? 'No technical skills listed.' : userSkills.length
                   ? `You have ${job.skills.length - missingSkills.length} of ${job.skills.length} required skills.`
                   : 'Add skills to your student profile to see your personal match.'}
               </p>
               <Link className="block mt-4 text-violet-300" to={study.data ? '/roadmap?job='+id : '/login'}>{study.data?'Personalized roadmap →':'Student sign in →'}</Link>
+              {job.education.length > 0 && <section className="mt-5">
+                <h3 className="text-sm font-semibold">Education requirements</h3>
+                <ul className="text-sm text-slate-300">{job.education.map(item => <li key={item}>{item}</li>)}</ul>
+                <p className="text-xs text-slate-400">Excluded from the technical skill match.</p>
+              </section>}
               <h3 className="mb-2 mt-5 text-sm font-semibold text-slate-200">Missing skills &amp; learning resources</h3>
               {missingSkills.length ? (
                 <ul className="m-0 grid list-none gap-2 p-0">
@@ -262,7 +267,7 @@ export default function JobDetails() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-emerald-300">{job.skills.length?'You match all required skills.':'No listed requirements.'}</p>
+                <p className="text-sm text-emerald-300">{job.skills.length?'You match all required skills.':'No technical requirements to compare.'}</p>
               )}
               <div className="mt-5 border-t border-white/10 pt-4">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Required skills</p>
