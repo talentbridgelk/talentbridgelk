@@ -5,11 +5,8 @@ export async function verifiedSession(req, res, next) {
   res.set('Cache-Control', 'private, no-store')
   const authorization = req.get('authorization')
   if (!/^Bearer \S+$/.test(authorization || '')) return res.status(401).json({message:'Sign in again.'})
-  const url = (process.env.STUDY_SUPABASE_URL || process.env.SUPABASE_URL)?.replace(/\/+$/, '')
-  const apikey =
-    process.env.STUDY_PUBLIC_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+  const url = process.env.STUDY_SUPABASE_URL?.replace(/\/+$/, '')
+  const apikey = process.env.STUDY_PUBLIC_KEY
   if (!url?.startsWith('https://') || !apikey) return res.status(503).json({message:'Study authentication is not configured.'})
   try {
     const response = await fetch(url + '/auth/v1/user', {
