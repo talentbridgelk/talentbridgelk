@@ -1,41 +1,14 @@
+import { verifiedSession } from '../middleware/verifiedSession.js'
 import { Router, raw } from 'express'
 import mongoose from 'mongoose'
 import Application from '../models/Application.js'
 import Job from '../models/Job.js'
 import Profile from '../models/Profile.js'
-import { requireAuth, requireRole } from '../middleware/authMiddleware.js'
+import { requireRole } from '../middleware/authMiddleware.js'
 
 import { sendEmail } from '../config/mailer.js'
 
 const router = Router()
-
-// Always verify the actual session for documents, including in dev mode.
-async function verifiedSession(req, res, next) {
-  res.set('Cache-Control', 'private, no-store')
-  const authorization = req.get('authorization')
-  if (!/^Bearer \S+$/.test(authorization || '')) return res.status(401).json({message:'Sign in again.'})
-  const url = process.env.STUDY_SUPABASE_URL?.replace(/\/+$/, '')
-  const apikey = process.env.STUDY_PUBLIC_KEY
-  if (!url?.startsWith('https://') || !apikey) return res.status(503).json({message:'Study authentication is not configured.'})
-  try {
-    const response = await fetch(url + '/auth/v1/user', {
-      headers:{authorization,apikey}, redirect:'error', signal:AbortSignal.timeout(9000)
-    })
-    if (!response.ok) {
-      if (response.status === 429 || response.status >= 500) return res.status(503).json({message:'Please retry shortly.'})
-      return res.status(401).json({message:'Sign in again.'})
-    }
-    const user = await response.json()
-    if (!user.id || !user.email) return res.status(401).json({message:'Invalid session.'})
-    const profile = await Profile.findOne({userId:user.id}).lean()
-    if (!profile || profile.isActive === false) return res.status(403).json({message:'An active profile is required.'})
-    req.user = {id:user.id,email:user.email,role:profile.role}
-    req.cvProfile = profile
-    next()
-  } catch {
-    return res.status(503).json({message:'Could not verify your session. Try again.'})
-  }
-}
 
 const parsePdf = raw({type:'application/pdf',limit:2*1024*1024,inflate:false})
 function readPdf(req,res,next) {
@@ -103,7 +76,7 @@ router.post('/', verifiedSession, requireRole('student'), readPdf, async (req, r
 })
 
 // GET /api/applications/me — Current student's applications without PDF bytes
-router.get('/me', requireAuth, requireRole('student'), async (req, res, next) => {
+router.get('/me', verifiedSession, requireRole('student'), async (req, res, next) => {
   try {
     const applications = await Application.find({ studentId: req.user.id })
       .populate('job')
@@ -142,7 +115,7 @@ router.get('/mine/:jobId', verifiedSession, requireRole('student'), async (req, 
     const job = req.params.jobId
     if (!mongoose.isObjectIdOrHexString(job)) return res.sendStatus(404)
     const record = await Application.findOne({ job, studentId: req.user.id })
-      .select('_id status hasCv createdAt').lean()
+      .select('_id status hasCv createdAt rejectionReason decisions').lean()
     res.json(record)
   } catch (error) { next(error) }
 })

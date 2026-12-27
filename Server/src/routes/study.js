@@ -42,7 +42,7 @@ router.get('/', async (req,res) => {
   const [state,applications,saved] = await Promise.all([
     Progress.findById(id).lean(),
     Application.find({studentId:id},'job status createdAt').populate('job','title company location skills').sort('-createdAt').lean(),
-    Job.find({reviewStatus:'Approved',_id:{$in:p?.savedJobs || []}},'title company location isOpen').lean()
+    Job.find({reviewStatus:'Approved',_id:{$in:p?.savedJobs || []}},'title company location isOpen skills').lean()
   ])
   res.json({name:p?.name || meta.full_name || meta.name || '',email,university:p?.university || meta.organization || '',
     levels:p?.levels||[],weeklyHours:p?.weeklyHours||5,careerInterest:p?.careerInterest||'',degree:p?.degree || '',skills:p?.skills || [], target:state?.target || '',completed:state?.completed || [],applications,saved})

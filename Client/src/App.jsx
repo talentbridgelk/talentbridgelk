@@ -107,6 +107,12 @@ function RequireStudent({ children }) {
   return children;
 }
 
+function CareerPage() {
+  const { isEmployer, authLoading } = useAuth()
+  if (authLoading) return <main role="status">Loading…</main>
+  return isEmployer ? <Navigate replace to="/employer" /> : <Roadmap />
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -127,7 +133,7 @@ export default function App() {
           <Route path="/jobs/:id/apply" element={<ApplyWithCv />} />
 
           {/* Career Roadmap Page */}
-          <Route path="/roadmap" element={<Roadmap />} />
+          <Route path="/roadmap" element={<CareerPage />} />
 
           {/* FAQ Page */}
           <Route path="/faq" element={<FAQ />} />

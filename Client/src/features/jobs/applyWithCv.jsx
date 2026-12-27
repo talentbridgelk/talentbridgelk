@@ -1,3 +1,4 @@
+import History from '../dashboard/History.jsx'
 import { useApplication } from './useApplication.js'
 import { useEffect, useState } from 'react'
 import {
@@ -121,10 +122,10 @@ export default function ApplyWithCv() {
     )
   }
 
-  if (jobError || !job) {
+  if (jobError || !job || job.isOpen === false) {
     return (
       <main className="min-h-[65vh] bg-[#0d0c15] px-4 py-12 text-center text-slate-300">
-        <p role="alert">{jobError || 'Job not found.'}</p>
+        <p role="alert">{jobError || 'This opportunity is unavailable or closed.'}</p>
         <Link className="mt-5 inline-flex items-center gap-2 text-violet-300" to="/jobs">
           <ArrowLeft size={16} aria-hidden="true" />
           Back to jobs
@@ -346,6 +347,8 @@ function ManageApplication({ record, token, refresh, title }) {
         <Link to="/jobs" className="text-violet-300">← Browse jobs</Link>
         <h1 className="text-2xl font-bold">{title || 'My application'}</h1>
         <p>Already applied · <span className="capitalize text-violet-300">{record.status}</span></p>
+        {record.rejectionReason && <p className="break-words text-rose-200">{record.rejectionReason}</p>}
+        <History record={record} />
         <fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
           {available ? <button className="text-violet-300" onClick={() => preview ? setPreview('') : request('GET')}>
             {preview ? 'Close preview' : 'View / download CV'}

@@ -55,7 +55,7 @@ test('PDF application validates, stores once and authorizes downloads',async t=>
   assert.ok(Application.schema.indexes().some(([fields,options]) =>
     fields.job && fields.studentId && options.unique))
   t.mock.method(Application,'findOne',filter=>({select:fields=>({lean:async()=>{
-    assert.equal(fields,'_id status hasCv createdAt')
+    assert.equal(fields,'_id status hasCv createdAt rejectionReason decisions')
     return filter.job===id && filter.studentId===doc.studentId ? {status:doc.status,hasCv:doc.hasCv} : null
   }})}))
   const mine=who=>http(base+'/mine/'+id,{headers:{Authorization:'Bearer '+who}}).then(r=>r.json())
