@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../../api.js'
-import { key,unique,rank,priorities } from '../jobs/data/skillMatch.js'
+import { key,unique,rank,priorities,splitRequirements } from '../jobs/data/skillMatch.js'
 import './planner.css'
 
 function Editor({study,choices,close}) {
@@ -48,12 +48,12 @@ export default function Planner({study,tracks,role}) {
   const selected=ranked.find(j=>j._id===job)
   const scope=job ? ranked.filter(j=>j._id===job) : ranked.filter(j=>!category||j.category===category)
   const needs=priorities(scope)
-  const all=unique(scope.flatMap(j=>j.skills))
+  const all=splitRequirements(scope.flatMap(j=>j.skills)).skills
   const have=all.filter(s=>p.skills.some(x=>key(x)===key(s)))
   const coverage=all.length ? Math.round(100*have.length/all.length)+'%' : 'N/A'
   const learned=tracks.flatMap(t=>t.stages.flatMap(s=>s.skills.filter(x=>p.completed.includes(encodeURIComponent(t.id)+':'+x.id)).map(x=>x.name)))
   const ready=unique(learned).filter(s=>!p.skills.some(x=>key(x)===key(s)))
-  const choices=unique([...nodes.map(x=>x.name),...jobs.flatMap(j=>j.skills)])
+  const choices=unique([...nodes.map(x=>x.name),...splitRequirements(jobs.flatMap(j=>j.skills)).skills])
   return <section className="pl">
     <div className="pl-line"><div style={{flex:1}}><small>MY CAREER PLAN</small>
     <h2>{p.name || 'Student'} · {p.skills.length} profile skills</h2></div>
@@ -87,7 +87,7 @@ export default function Planner({study,tracks,role}) {
     })}</div><div><h3>Best matches</h3>
     {scope.filter(j=>j.score>0).slice(0,5).map(j=><div className="pl-job" key={j._id}><Link to={'/jobs/'+j._id}>{j.title} ↗</Link>
       <p>{j.company} · {j.score}% match</p><button onClick={()=>change({job:j._id})}>See skill gaps →</button></div>)}
-    {!scope.some(j=>j.score>0)&&<p>Add relevant profile skills or explore other jobs.</p>}
+    {!scope.some(j=>j.score>0)&&<p>{!scope.length ? 'No published openings in this selection.' : !all.length ? 'No technical skills listed for these openings.' : 'Add relevant profile skills or explore other jobs.'}</p>}
     <Link to="/jobs">Explore jobs →</Link></div></div></>}
   </section>
 }

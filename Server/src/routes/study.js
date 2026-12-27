@@ -41,7 +41,7 @@ router.get('/', async (req,res) => {
   const [state,applications,saved] = await Promise.all([
     Progress.findById(id).lean(),
     Application.find({studentId:id},'job status createdAt').populate('job','title company location skills').sort('-createdAt').lean(),
-    Job.find({_id:{$in:p?.savedJobs || []}},'title company location isOpen').lean()
+    Job.find({reviewStatus:'Approved',_id:{$in:p?.savedJobs || []}},'title company location isOpen').lean()
   ])
   res.json({name:p?.name || meta.full_name || meta.name || '',email,university:p?.university || meta.organization || '',
     degree:p?.degree || '',skills:p?.skills || [], target:state?.target || '',completed:state?.completed || [],applications,saved})
@@ -78,7 +78,7 @@ router.put('/track',async(req,res)=>{
 router.put('/saved/:id',async(req,res)=>{
   const job=req.params.id
   if(!mongoose.isObjectIdOrHexString(job)||typeof req.body?.saved!=='boolean') return res.sendStatus(400)
-  if(req.body.saved && !await Job.exists({_id:job,isOpen:true})) return res.sendStatus(404)
+  if(req.body.saved && !await Job.exists({_id:job,isOpen:true,reviewStatus:'Approved'})) return res.sendStatus(404)
   const {id,email}=req.student
   await Profile.updateOne({userId:id},{[req.body.saved?'$addToSet':'$pull']:{savedJobs:job},$setOnInsert:{role:'student',email}},{upsert:true})
   res.json({ok:true})
