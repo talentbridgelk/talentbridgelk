@@ -1,8 +1,17 @@
+import { initStudy } from './src/config/studyEnv.js'
 import dotenv from 'dotenv'
 import app from './src/app.js'
 import connectDB from './src/config/db.js'
 
 dotenv.config()
+
+try {
+  initStudy()
+  console.log('[study] Supabase configuration loaded.')
+} catch (error) {
+  console.error('[study] ' + error.message)
+  process.exit(1)
+}
 
 const PORT = Number(process.env.PORT) || 5000
 
