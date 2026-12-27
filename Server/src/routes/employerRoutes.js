@@ -1,17 +1,20 @@
-import { getSkillMatchPercent } from '../utils/applicantMatch.js'
+import { verifiedSession } from '../middleware/verifiedSession.js'
+import { decisionChange } from '../utils/decision.js'
+import { getSkillMatchPercent, getMissingSkills, splitRequirements } from '../utils/applicantMatch.js'
 import { Router } from 'express'
 import mongoose from 'mongoose'
+import Student from '../models/Student.js'
 import Job from '../models/Job.js'
 import Application from '../models/Application.js'
 import Profile from '../models/Profile.js'
-import { requireAuth, requireRole } from '../middleware/authMiddleware.js'
-import { createSignedCvUrl } from '../config/supabase.js'
+import { requireRole } from '../middleware/authMiddleware.js'
+
 import { sendEmail } from '../config/mailer.js'
 
 const router = Router()
 
 // Strict employer-route access & ownership enforcement (AT32)
-router.use(requireAuth, requireRole('employer'))
+router.use(verifiedSession, requireRole('employer'))
 
 // GET /api/employer/jobs — Own jobs only
 router.get('/jobs', async (req, res, next) => {
@@ -97,6 +100,13 @@ router.put('/jobs/:id', async (req, res, next) => {
       return res.status(403).json({ message: 'Forbidden: you do not own this job.' })
     }
 
+    if (!req.body || typeof req.body !== 'object') return res.sendStatus(400)
+    if ('isOpen' in req.body && typeof req.body.isOpen !== 'boolean') return res.sendStatus(400)
+    if (req.body?.isOpen === true && (job.reviewStatus !== 'Approved' ||
+        !(req.cvProfile.isVerified || req.cvProfile.verificationStatus === 'Verified'))) {
+      return res.status(403).json({ message: 'Reopening requires an approved job and verified employer.' })
+    }
+    const originalReview = job.reviewStatus
     const allowedFields = [
       'title',
       'company',
@@ -123,8 +133,15 @@ router.put('/jobs/:id', async (req, res, next) => {
       job.moderationReason = ''
     }
     if (job.reviewStatus !== 'Approved') job.isOpen = false
-    await job.save()
-    return res.json(job)
+    const fields = Object.fromEntries([...allowedFields, 'reviewStatus', 'moderationReason']
+      .filter(field => job.isModified(field)).map(field => [field, job[field]]))
+    if (!Object.keys(fields).length) return res.json(job)
+    const saved = await Job.findOneAndUpdate(
+      { _id: job._id, postedBy: req.user.id, reviewStatus: originalReview, updatedAt: job.updatedAt },
+      { $set: fields }, { new: true, runValidators: true }
+    )
+    if (!saved) return res.status(409).json({ message: 'Listing changed. Refresh and retry.' })
+    return res.json(saved)
   } catch (err) {
     return next(err)
   }
@@ -145,15 +162,20 @@ router.delete('/jobs/:id', async (req, res, next) => {
       return res.status(403).json({ message: 'Forbidden: you do not own this job.' })
     }
 
-    const [deletedApps] = await Promise.all([
-      Application.deleteMany({ job: job._id }),
+    if (job.isOpen || await Application.exists({ job: job._id })) {
+      return res.status(409).json({ message: 'Close the job first. Jobs with applications must be retained.' })
+    }
+    const deleted = await Job.deleteOne({ _id: job._id, isOpen: false, postedBy: req.user.id })
+    if (!deleted.deletedCount) return res.status(409).json({ message: 'Listing changed. Refresh and retry.' })
+    await Promise.all([
+      Student.updateMany({ savedJobs: job._id }, { $pull: { savedJobs: job._id } }),
       Profile.updateMany({ savedJobs: job._id }, { $pull: { savedJobs: job._id } }),
-      Job.deleteOne({ _id: job._id }),
+
     ])
 
     return res.json({
       message: 'Job deleted with cascading cleanup.',
-      deletedApplications: deletedApps.deletedCount,
+      deletedApplications: 0,
     })
   } catch (err) {
     return next(err)
@@ -184,6 +206,7 @@ router.get('/jobs/:id/applicants', async (req, res, next) => {
     const result = applications.map((app) => {
       const profile = profilesByUserId.get(app.studentId)
       const candidateSkills = profile?.skills || []
+      const missingSkills = getMissingSkills(requiredSkills, candidateSkills)
       const skillMatch = getSkillMatchPercent(requiredSkills, candidateSkills)
 
       return {
@@ -191,7 +214,9 @@ router.get('/jobs/:id/applicants', async (req, res, next) => {
         studentName: app.studentName || profile?.name || app.studentEmail,
         university: app.university || profile?.university || '',
         skillMatch,
-        signedCvUrl: createSignedCvUrl(app._id, app.resumePath, 300),
+        missingSkills,
+        matchedSkills: splitRequirements(requiredSkills).skills.filter(skill => !missingSkills.includes(skill)),
+        hasCv: Boolean(app.hasCv),
       }
     })
 
@@ -221,8 +246,19 @@ router.patch('/applications/:id/status', async (req, res, next) => {
       return res.status(403).json({ message: 'Forbidden: you do not own this job.' })
     }
 
-    application.status = status
-    await application.save()
+    if (application.updatedAt && req.body.version !== application.updatedAt.toISOString()) {
+      return res.status(409).json({ message: 'Application changed. Refresh and check the latest CV.' })
+    }
+    const change = decisionChange(application.status, req.body)
+    if (change.error || change.conflict) {
+      return res.status(change.conflict ? 409 : 400).json({ message: change.conflict || change.error })
+    }
+    const updated = await Application.findOneAndUpdate(
+      { _id: application._id, job: application.job._id, status: application.status, updatedAt: application.updatedAt },
+      { $set: { status, rejectionReason: change.reason }, $push: { decisions: change.event } },
+      { new: true, runValidators: true }
+    )
+    if (!updated) return res.status(409).json({ message: 'Application changed. Refresh and retry.' })
 
     sendEmail({
       to: application.studentEmail,
@@ -230,7 +266,7 @@ router.patch('/applications/:id/status', async (req, res, next) => {
       text: `Your application status for ${application.job.title} at ${application.job.company} is now: ${status}.`,
     })
 
-    return res.json(application)
+    return res.json(updated)
   } catch (err) {
     return next(err)
   }

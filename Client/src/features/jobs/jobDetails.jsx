@@ -1,3 +1,5 @@
+import { useAuth } from '../auth/authState.js'
+import { useApplication } from './useApplication.js'
 import { guideUrl, resourceFor, overviewParts } from '../roadmap/learningPlan.js'
 import { useStudy } from '../roadmap/useStudy.js'
 import { useEffect, useState } from 'react'
@@ -35,10 +37,12 @@ function formatDate(value) {
 
 export default function JobDetails() {
   const { id } = useParams()
+  const application = useApplication(id)
   const [job, setJob] = useState(null)
   const [resourceMap, setResourceMap] = useState(() => Object.create(null))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const {isEmployer} = useAuth()
   const study = useStudy()
   const userEmail = study.data?.email
   const userSkills = study.data?.skills || []
@@ -172,23 +176,25 @@ export default function JobDetails() {
               </div>
             </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-3">
+          {!isEmployer && <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
+              disabled={study.busy || (!job.isOpen && !isSaved)}
               aria-pressed={isSaved}
               onClick={toggleSaved}
               className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white hover:border-violet-400"
             >
               {isSaved ? 'Saved' : 'Save job'}
             </button>
-            <Link
+            {!job.isOpen && !application.record ? <span className="p-3 text-amber-300">Closed</span> : <Link
               to={`/jobs/${job.id}/apply`}
               className="inline-flex items-center gap-2 rounded-xl bg-[#7c3aed] px-4 py-3 text-sm font-semibold text-white hover:bg-[#6d28d9]"
             >
-              Apply with CV
+              {application.loading ? 'Checking application…' : application.error ? 'Check application' :
+                application.record ? 'Already applied · ' + application.record.status : 'Apply with CV'}
               <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
+            </Link>}
+          </div>}
         </header>
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,.9fr)]">
@@ -222,7 +228,9 @@ export default function JobDetails() {
             </section>
           </div>
 
-          <aside className="grid gap-5">
+          {isEmployer ? <aside className="rounded-xl bg-[#161522] p-5"><h2>Required skills</h2>
+            <p className="my-4 text-violet-300">{job.skills.join(' · ')}</p>
+            <Link to="/employer">Employer Portal →</Link></aside> : <aside className="grid gap-5">
             <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="m-0 text-lg font-bold text-white">Your Skill Match</h2>
@@ -276,10 +284,10 @@ export default function JobDetails() {
             <section className="rounded-2xl border border-white/10 bg-[#161522] p-5 sm:p-6">
               <h2 className="m-0 text-base font-bold text-white">CV attachment</h2>
               <p className="mb-0 mt-2 text-sm text-slate-400">
-                Attach a PDF CV to your student profile before applying.
+                {application.record ? 'Open your application to manage your CV.' : 'Attach a PDF up to 2 MB when applying.'}
               </p>
             </section>
-          </aside>
+          </aside>}
         </div>
       </div>
     </main>

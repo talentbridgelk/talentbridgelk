@@ -1,9 +1,28 @@
+import { getCv } from './cvDocument.js'
+import '../dashboard/recruitment.css'
+import Applicants from "./Applicants.jsx";
 import { useMemo, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../api.js";
 import { useAuth } from "../auth/authState.js";
 
 export default function EmployerDashboard() {
+  async function downloadCv(id) {
+    try {
+      if (!currentUser?.accessToken) throw new Error("Sign in again to download CVs.")
+      const blob = await getCv(id, 'Bearer ' + currentUser.accessToken)
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(blob)
+      link.download = 'CV-' + id + '.pdf'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+    } catch (error) {
+      toast.error(error.message)
+    }
+  }
+
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("Applicants");
   const [jobs, setJobs] = useState([]);
@@ -12,14 +31,19 @@ export default function EmployerDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [publishing, setPublishing] = useState(false);
-  const [jobForm, setJobForm] = useState({
+  const [view, setView] = useState(null);
+  const [revision, refresh] = useState(0);
+  const [filterJob, setFilterJob] = useState("");
+  const [editing, setEditing] = useState("");
+  const blank = {
     title: "",
     company: currentUser?.organization || "",
     type: "",
     location: "",
     description: "",
     requirements: "", technical: "", education: "", category: "", workMode: "Hybrid",
-  });
+  };
+  const [jobForm, setJobForm] = useState(blank);
 
   const isEmployerVerified =
     Boolean(employerProfile?.isVerified) ||
@@ -56,7 +80,7 @@ export default function EmployerDashboard() {
           const status =
             reviewStatus === "Approved" && job.isOpen
               ? "Published"
-              : reviewStatus === "Rejected"
+              : reviewStatus === "Approved" ? "Closed" : reviewStatus === "Rejected"
                 ? "Rejected"
                 : "Pending Review";
           return {
@@ -84,14 +108,15 @@ export default function EmployerDashboard() {
                 university: applicant.university || "Not provided",
                 match: applicant.skillMatch == null ? "N/A" : `${applicant.skillMatch}%`,
                 status:
-                  applicant.status === "shortlisted"
+                  applicant.status?.toLowerCase() === "shortlisted"
                     ? "Shortlisted"
-                    : applicant.status === "rejected"
+                    : applicant.status?.toLowerCase() === "rejected"
                       ? "Rejected"
                       : "Pending",
                 jobTitle: job.title,
               }));
             } catch {
+              if (active) setError("Some applicant lists could not load. Refresh before reviewing totals.");
               return [];
             }
           }),
@@ -119,20 +144,20 @@ export default function EmployerDashboard() {
     return () => {
       active = false;
     };
-  }, [currentUser?.id, authHeaders]);
-  const handleExportApplicants = () => {
-    const headers = ["Candidate", "University", "Skill Match", "Status"];
+  }, [currentUser?.id, authHeaders, revision]);
+  const handleExportApplicants = (visible) => {
+    const headers = ["Candidate", "University", "Job", "Applied", "Skill Match", "Status"];
 
-    const rows = candidates.map((candidate) => [
+    const rows = visible.map((candidate) => [
       candidate.name,
-      candidate.university,
+      candidate.university, candidate.jobTitle, candidate.createdAt,
       candidate.match,
       candidate.status,
     ]);
 
     const csvContent = [headers, ...rows]
       .map((row) =>
-        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
+        row.map((value) => `"${String(value ?? "").replace(/^([\s]*[=+@-])/, "'$1").replace(/"/g, '""')}"`).join(","),
       )
       .join("\n");
 
@@ -179,10 +204,10 @@ export default function EmployerDashboard() {
         .split(",")
         .map((skill) => skill.trim())
         .filter(Boolean);
-      const created = await apiFetch("/employer/jobs", {
-        method: "POST",
+      const created = await apiFetch(editing ? "/employer/jobs/" + editing : "/employer/jobs", {
+        method: editing ? "PUT" : "POST",
         headers: authHeaders,
-        body: {
+        body: JSON.stringify({
           title: jobForm.title,
           company: jobForm.company,
           location: jobForm.location,
@@ -196,9 +221,17 @@ export default function EmployerDashboard() {
           category: jobForm.category.trim(),
           workMode: jobForm.workMode,
           education: jobForm.education.split(/[,\n]/).map(item=>item.trim()).filter(Boolean),
-        },
+        }),
       });
+      if (editing) {
+        setEditing("");
+        setJobForm(blank);
+        setActiveTab("My Listings");
+        refresh(v=>v+1);
+        toast.success("Listing saved. Check its review status.");
 
+        return;
+      }
       setJobs((previousJobs) => [
         {
           ...created,
@@ -232,7 +265,7 @@ export default function EmployerDashboard() {
 
   const handleDeleteJob = async (job) => {
     const confirmed = window.confirm(
-      `Delete "${job.title}"? This will also remove its applications.`,
+      `Delete "${job.title}"? This permanently removes the listing and its bookmarks.`,
     );
     if (!confirmed) return;
 
@@ -245,36 +278,55 @@ export default function EmployerDashboard() {
       setCandidates((prev) =>
         prev.filter((candidate) => String(candidate.job) !== String(job.id)),
       );
+      if (filterJob === job.id) setFilterJob("");
       toast.success(`Deleted "${job.title}".`);
     } catch (deleteError) {
       toast.error(deleteError.message || "Failed to delete job posting.");
     }
   };
-  const updateCandidateStatus = async (candidateId, status) => {
-    const apiStatus = status === "Accepted" ? "shortlisted" : "rejected";
+  function editJob(job) {
+    setEditing(job.id);
+    setJobForm({
+      title: job.title, company: job.company, location: job.location, type: job.type,
+      category: job.category || "", workMode: job.workMode || "Hybrid",
+      description: job.description || job.overview || "",
+      requirements: (job.responsibilities || []).join("\n"),
+      technical: (job.skills || []).join(", "), education: (job.education || []).join("\n"),
+    });
+    setActiveTab("Post New Job");
+  }
+  function openTab(tab) {
+    if (editing && !window.confirm("Discard unsaved listing changes?")) return;
+    if (editing) { setEditing(""); setJobForm(blank); }
+    setActiveTab(tab);
+  }
+  async function toggleJob(job) {
+    if (!window.confirm((job.isOpen ? "Close " : "Reopen ") + job.title + "? Existing applications will be kept.")) return;
     try {
-      await apiFetch(`/employer/applications/${candidateId}/status`, {
-        method: "PATCH",
-        headers: authHeaders,
-        body: { status: apiStatus },
+      const saved = await apiFetch("/employer/jobs/" + job.id, {
+        headers:authHeaders, method:"PUT", body:JSON.stringify({isOpen:!job.isOpen}),
       });
-      setCandidates((previousCandidates) =>
-        previousCandidates.map((candidate) =>
-          candidate.id === candidateId
-            ? {
-                ...candidate,
-                status: status === "Accepted" ? "Shortlisted" : "Rejected",
-              }
-            : candidate,
-        ),
-      );
-    } catch (updateError) {
-      setError(updateError.message || "Unable to update applicant status.");
-    }
-  };
+      setJobs(list=>list.map(j=>j.id===job.id ? {...j, ...saved, status:saved.isOpen?"Published":"Closed"} : j));
+      toast.success(saved.isOpen ? "Vacancy reopened" : "Vacancy closed");
+    } catch (error) { toast.error(error.message); }
+  }
+  function updateDecision(id, saved) {
+    setCandidates(list=>list.map(p=>p.id===id ? {...p, ...saved,
+      status:saved.status==="shortlisted"?"Shortlisted":"Rejected"} : p));
+  }
   return (
     <div className="min-h-screen bg-[#0b0b14] text-white ">
       <main className="mx-auto w-full max-w-[1440px] px-6 py-8 lg:px-8">
+        {view && <dialog aria-label="Vacancy details" ref={node=>{if(node && !node.open) node.showModal()}} onCancel={()=>setView(null)}
+          className="m-auto max-h-[85vh] w-[92vw] max-w-xl space-y-4 overflow-y-auto rounded-2xl bg-[#191827] p-6 text-white backdrop:bg-black/70">
+          <button className="float-right text-violet-300" onClick={()=>setView(null)}>Close</button>
+          <h2 className="text-xl font-bold">{view.title}</h2>
+          <p className="text-violet-300">{[view.company,view.location,view.type,view.category,view.workMode,view.status].filter(Boolean).join(" · ")}</p>
+          <p className="whitespace-pre-line">{view.description || view.overview}</p>
+          <ul className="list-inside list-disc">{view.responsibilities?.map((r,i)=><li key={i}>{r}</li>)}</ul>
+          <p>Skills · {view.skills?.join(", ") || "Unspecified"}</p>
+          <p>Education · {view.education?.join(", ") || "Unspecified"}</p>
+        </dialog>}
         {/* Dashboard Header */}
         <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
@@ -290,7 +342,7 @@ export default function EmployerDashboard() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("Post New Job")}
+            onClick={() => openTab("Post New Job")}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
           >
             <span className="text-lg">+</span>
@@ -398,12 +450,12 @@ export default function EmployerDashboard() {
           <div className="mb-6 text-sm text-gray-400">Loading database records...</div>
         )}
         {/* Dashboard Tabs */}
-        <div className="mb-6 flex items-center gap-6 border-b border-white/10">
+        <div className="mb-6 flex flex-wrap items-center gap-4 border-b border-white/10">
           {["Applicants", "My Listings", "Post New Job"].map((tab) => (
             <button
               key={tab}
               type="button"
-              onClick={() => setActiveTab(tab)}
+              onClick={() => openTab(tab)}
               className={`border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
                 activeTab === tab
                   ? "border-violet-500 text-violet-400"
@@ -414,122 +466,9 @@ export default function EmployerDashboard() {
             </button>
           ))}
         </div>
-        {/* Applicants Table */}
-        {activeTab === "Applicants" && (
-          <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
-            <div className="flex flex-col justify-between gap-4 border-b border-white/10 p-5 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-lg font-semibold text-white">Applicants</h2>
-                <p className="mt-1 text-sm text-gray-400">
-                  Review candidates who applied for your opportunities.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleExportApplicants}
-                className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-white/10 hover:text-white"
-              >
-                Export Applicant CSV
-              </button>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
-                <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
-                  <tr>
-                    <th className="px-5 py-4">Candidate</th>
-                    <th className="px-5 py-4">University</th>
-                    <th className="px-5 py-4">Skill Match</th>
-                    <th className="px-5 py-4">CV</th>
-                    <th className="px-5 py-4">Status</th>
-                    <th className="px-5 py-4">Decision</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-white/5">
-                  {candidates.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="px-5 py-10 text-center text-gray-400">
-                        No applicants have been received yet.
-                      </td>
-                    </tr>
-                  ) : candidates.map((candidate) => (
-                    <tr key={candidate.id} className="hover:bg-white/[0.02]">
-                      <td className="px-5 py-4 font-medium text-white">
-                        {candidate.name}
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-400">
-                        {candidate.university}
-                      </td>
-
-                      <td className="px-5 py-4 font-semibold text-violet-400">
-                        {candidate.match}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        {candidate.signedCvUrl ? (
-                          <a
-                            href={`${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}${candidate.signedCvUrl.replace("/api/", "/")}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-violet-400 hover:text-violet-300"
-                          >
-                            View CV
-                          </a>
-                        ) : (
-                          <span className="text-gray-500">No CV</span>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-medium ${
-                            candidate.status === "Accepted" ||
-                            candidate.status === "Shortlisted"
-                              ? "bg-emerald-500/10 text-emerald-400"
-                              : candidate.status === "Rejected"
-                                ? "bg-red-500/10 text-red-400"
-                                : candidate.status === "Reviewed"
-                                  ? "bg-blue-500/10 text-blue-400"
-                                  : "bg-amber-500/10 text-amber-400"
-                          }`}
-                        >
-                          {candidate.status}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCandidateStatus(candidate.id, "Accepted")
-                            }
-                            className="rounded-md bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20"
-                          >
-                            Accept
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCandidateStatus(candidate.id, "Rejected")
-                            }
-                            className="rounded-md bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
+        {activeTab === "Applicants" && !loading && <Applicants people={candidates} jobs={jobs}
+          job={filterJob} choose={setFilterJob} headers={authHeaders} update={updateDecision}
+          download={downloadCv} exportRows={handleExportApplicants} />}
         {/* My Listings */}
         {activeTab === "My Listings" && (
           <section className="overflow-hidden rounded-xl border border-white/10 bg-[#151522]">
@@ -541,7 +480,7 @@ export default function EmployerDashboard() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[750px] text-left text-sm">
+              <table className="recruitment-table w-full min-w-[750px] text-left text-sm">
                 <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-gray-400">
                   <tr>
                     <th className="px-5 py-4">Job Title</th>
@@ -565,7 +504,7 @@ export default function EmployerDashboard() {
                   ) : (
                     jobs.map((job) => (
                       <tr key={job.id} className="hover:bg-white/[0.02]">
-                        <td className="px-5 py-4 font-medium text-white">
+                        <td data-field="Job" className="px-5 py-4 font-medium text-white">
                           {job.title}
                           {job.status === "Rejected" && job.moderationReason && (
                             <p className="mt-1 text-xs font-normal text-rose-300">
@@ -574,13 +513,13 @@ export default function EmployerDashboard() {
                           )}
                         </td>
 
-                        <td className="px-5 py-4 text-gray-400">{job.type}</td>
+                        <td data-field="Employment type" className="px-5 py-4 text-gray-400">{job.type}</td>
 
-                        <td className="px-5 py-4 text-gray-300">
+                        <td data-field="Applications" className="px-5 py-4 text-gray-300">
                           {job.applications}
                         </td>
 
-                        <td className="px-5 py-4">
+                        <td data-field="Status" className="px-5 py-4">
                           <span
                             className={`rounded-full px-3 py-1 text-xs font-medium ${
                               job.status === "Published"
@@ -594,14 +533,14 @@ export default function EmployerDashboard() {
                           </span>
                         </td>
 
-                        <td className="px-5 py-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteJob(job)}
-                            className="rounded-md border border-rose-500/25 bg-rose-950/50 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-900/60"
-                          >
-                            Delete
-                          </button>
+                        <td data-field="Actions" className="px-5 py-4 text-right">
+                          <div className="flex flex-wrap justify-end gap-3 text-sm text-violet-300">
+                            <button onClick={()=>{setFilterJob(job.id); setActiveTab("Applicants")}}>Applicants ({job.applications})</button>
+                            <button onClick={()=>setView(job)}>View</button>
+                            <button onClick={()=>editJob(job)}>Edit</button>
+                            {job.reviewStatus==="Approved" && <button onClick={()=>toggleJob(job)}>{job.isOpen?"Close":"Reopen"}</button>}
+                            {!job.isOpen && !job.applications && !loading && <button className="text-rose-300" onClick={()=>handleDeleteJob(job)}>Delete</button>}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -616,10 +555,11 @@ export default function EmployerDashboard() {
           <section className="rounded-xl border border-white/10 bg-[#151522] p-6">
             <div className="mb-6">
               <h2 className="text-lg font-semibold text-white">
-                Post New Opportunity
+                {editing ? "Edit vacancy" : "Post New Opportunity"}
               </h2>
               <p className="mt-1 text-sm text-gray-400">
-                Provide the details of your new job opportunity.
+                {editing ? "Changes go back to admin review. Applications are retained." : "Provide the details of your new job opportunity."}
+                {editing && <button className="ml-3 text-violet-300" onClick={()=>openTab("My Listings")}>Cancel editing</button>}
               </p>
             </div>
 
@@ -670,6 +610,7 @@ export default function EmployerDashboard() {
                     <option value="Full-time">Full-time</option>
                     <option value="Part-time">Part-time</option>
                     <option value="Internship">Internship</option>
+                    {["Full-time Job","Remote","Hybrid"].includes(jobForm.type) && <option>{jobForm.type}</option>}
                     <option value="Contract">Contract</option>
                   </select>
                 </div>

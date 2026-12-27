@@ -1,0 +1,30 @@
+@media (max-width: 800px) {
+  .recruitment-table, .recruitment-table tbody, .recruitment-table tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .recruitment-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .recruitment-table tr { padding: .7rem 0; }
+  .recruitment-table td {
+    display: block;
+    padding: .45rem 1rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .recruitment-table td[data-field]::before {
+    display: block;
+    content: attr(data-field);
+    color: #baa9e6;
+    font-size: .75rem;
+    margin-bottom: .3rem;
+  }
+  .recruitment-table td > div { justify-content: flex-start; }
+  .recruitment-table button { min-height: 36px; }
+}

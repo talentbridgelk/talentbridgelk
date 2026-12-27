@@ -25,7 +25,8 @@ const filterLabels = {
 }
 
 export default function Jobs() {
-  const {data:profile} = useStudy()
+  const study = useStudy()
+  const profile = study.data
   // Initialize filters using the URL search parameter
   const [filters, setFilters] = useState(() => {
     const searchParams = new URLSearchParams(window.location.search)
@@ -255,6 +256,7 @@ export default function Jobs() {
                   <JobCard
                     key={job.id}
                     job={job}
+                    study={study}
                     matchPercent={profile?.skills.length ? getSkillMatchPercent(job.skills, profile.skills) : null}
                   />
                 ))}

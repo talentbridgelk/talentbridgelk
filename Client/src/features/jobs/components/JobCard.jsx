@@ -1,6 +1,9 @@
+import { Bookmark } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
 
-export default function JobCard({ job, matchPercent }) {
+export default function JobCard({ job, matchPercent, study }) {
+  const saved = !!study?.data?.saved?.some(item=>item._id===job.id)
   return (
     <article className="tb-job-card flex min-w-0 flex-col gap-4 rounded-2xl border border-white/10 bg-[#161522] p-5">
       <div className="flex flex-wrap items-start gap-3">
@@ -11,6 +14,11 @@ export default function JobCard({ job, matchPercent }) {
           <h3 className="tb-job-title">{job.title}</h3>
           <p className="mt-1 text-sm text-slate-400">{job.company}</p>
         </div>
+        {study?.data && <button aria-label={(saved?'Unsave ':'Save ')+job.title} aria-pressed={saved}
+          disabled={study.busy} className="rounded-lg p-2 text-violet-300 hover:bg-violet-500/20"
+          onClick={async()=>{
+            if(await study.write('/saved/'+job.id,{saved:!saved})) toast.success(saved?'Bookmark removed':'Job saved')
+          }}><Bookmark size={20} fill={saved?'currentColor':'none'} /></button>}
       </div>
       <div className="flex flex-wrap gap-2">
         <span className="tb-jobs-badge tb-jobs-badge-accent">{job.type}</span>

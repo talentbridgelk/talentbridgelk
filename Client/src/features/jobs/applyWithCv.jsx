@@ -1,3 +1,5 @@
+import History from '../dashboard/History.jsx'
+import { useApplication } from './useApplication.js'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -8,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { apiFetch } from '../../api.js'
+import { apiFetch, getApiUrl } from '../../api.js'
 import { useAuth } from '../auth/authState.js'
 
 const MAX_CV_BYTES = 2 * 1024 * 1024
@@ -31,6 +33,7 @@ function getCvError(file) {
 
 export default function ApplyWithCv() {
   const { id } = useParams()
+  const application = useApplication(id)
   const location = useLocation()
   const { currentUser, authLoading, isStudent } = useAuth()
   const [job, setJob] = useState(null)
@@ -43,6 +46,9 @@ export default function ApplyWithCv() {
 
   useEffect(() => {
     let active = true
+    setSubmitted(false)
+    setCvFile(null)
+    setFormError('')
     setLoading(true)
     setJobError('')
     setJob(null)
@@ -87,20 +93,16 @@ export default function ApplyWithCv() {
     }
 
     try {
-      await apiFetch('/profile/cv', {
+      const response = await fetch(getApiUrl('/applications?jobId=' + encodeURIComponent(job.id)), {
         method: 'POST',
-        headers,
-        body: {
-          fileName: cvFile.name,
-          fileType: cvFile.type || 'application/pdf',
-          fileSize: cvFile.size,
-        },
+        headers: { ...headers, 'Content-Type': 'application/pdf' },
+        body: cvFile,
       })
-      await apiFetch('/applications', {
-        method: 'POST',
-        headers,
-        body: { jobId: job.id },
-      })
+      if (response.status === 409) return application.refresh()
+      const result = await response.json().catch(() => null)
+      if (!response.ok || !result?._id) {
+        throw new Error(result?.message || 'Upload not confirmed. Check your applications before retrying.')
+      }
       setSubmitted(true)
     } catch (error) {
       setFormError(error.message || 'Unable to submit your application.')
@@ -109,7 +111,10 @@ export default function ApplyWithCv() {
     }
   }
 
-  if (loading || authLoading) {
+  if (application.error) return <main className="p-10 text-violet-300" role="alert">{application.error} <button onClick={application.refresh}>Retry</button></main>
+  if (application.record && !application.loading) return <ManageApplication key={application.record._id} {...application} title={job?.title} />
+
+  if (loading || authLoading || application.loading) {
     return (
       <main className="grid min-h-[65vh] place-items-center bg-[#0d0c15] px-4 text-slate-300">
         Loading application...
@@ -117,10 +122,10 @@ export default function ApplyWithCv() {
     )
   }
 
-  if (jobError || !job) {
+  if (jobError || !job || job.isOpen === false) {
     return (
       <main className="min-h-[65vh] bg-[#0d0c15] px-4 py-12 text-center text-slate-300">
-        <p role="alert">{jobError || 'Job not found.'}</p>
+        <p role="alert">{jobError || 'This opportunity is unavailable or closed.'}</p>
         <Link className="mt-5 inline-flex items-center gap-2 text-violet-300" to="/jobs">
           <ArrowLeft size={16} aria-hidden="true" />
           Back to jobs
@@ -181,8 +186,7 @@ export default function ApplyWithCv() {
                 <h1 className="mt-4 text-2xl font-bold text-white">Application submitted</h1>
                 <p className="mt-3 text-sm leading-6 text-slate-300">
                   Your application for {job.title} at {job.company} has been recorded.
-                  The selected CV file itself was not uploaded because private CV storage
-                  is not connected in this prototype.
+                  Your PDF was attached to this application.
                 </p>
                 <Link
                   to={`/jobs/${job.id}`}
@@ -245,9 +249,7 @@ export default function ApplyWithCv() {
                   )}
 
                   <div className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm leading-6 text-amber-100">
-                    This prototype records the CV filename and size, but does not upload
-                    the PDF itself. Private CV storage must be connected before employers
-                    can receive your document.
+                    Your PDF will be saved with this application and shared with the employer for this job.
                   </div>
 
                   {formError && (
@@ -287,6 +289,88 @@ export default function ApplyWithCv() {
           </aside>
         </div>
       </div>
+    </main>
+  )
+}
+
+function ManageApplication({ record, token, refresh, title }) {
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [preview, setPreview] = useState('')
+  const [available, setAvailable] = useState(record.hasCv)
+  const pending = record.status.toLowerCase() === 'pending'
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  async function request(method) {
+    const replacing = method === 'PUT'
+    const removing = method === 'DELETE'
+    if (replacing && getCvError(file)) return setMessage(getCvError(file))
+    if (removing && !window.confirm('Withdraw this application and permanently delete its PDF? You can apply again if the job is open.')) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const headers = { Authorization: 'Bearer ' + token }
+      if (replacing) headers['Content-Type'] = 'application/pdf'
+      const response = await fetch(getApiUrl('/applications/' + record._id + (removing ? '' : '/cv')), {
+        method, headers, body: replacing ? file : undefined,
+      })
+      if (response.status === 409) {
+        window.alert('Application changed. Reloading its status.')
+        return refresh()
+      }
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || 'Request failed. Please retry.')
+      if (removing) {
+        window.alert('Application withdrawn.')
+        return refresh()
+      }
+      if (replacing) {
+        setPreview('')
+        setAvailable(true)
+        setFile(null)
+        setMessage('CV replaced. Your application is still pending.')
+      } else {
+        const blob = await response.blob()
+        if (blob.type !== 'application/pdf') throw new Error('PDF unavailable.')
+        setPreview(URL.createObjectURL(blob))
+      }
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#0d0c15] px-4 py-10 text-white">
+      <section className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-white/10 bg-[#161522] p-6">
+        <Link to="/jobs" className="text-violet-300">← Browse jobs</Link>
+        <h1 className="text-2xl font-bold">{title || 'My application'}</h1>
+        <p>Already applied · <span className="capitalize text-violet-300">{record.status}</span></p>
+        {record.rejectionReason && <p className="break-words text-rose-200">{record.rejectionReason}</p>}
+        <History record={record} />
+        <fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
+          {available ? <button className="text-violet-300" onClick={() => preview ? setPreview('') : request('GET')}>
+            {preview ? 'Close preview' : 'View / download CV'}
+          </button> : <p>No PDF attached.</p>}
+          {preview && <div>
+            <a className="underline" href={preview} download="My-CV.pdf">Download PDF</a>
+            <iframe title="Submitted CV" src={preview} className="mt-3 h-[60vh] w-full" />
+          </div>}
+          {pending ? <div className="space-y-4 border-t border-white/10 pt-4">
+            <label className="block text-sm">New CV for this application only · PDF up to 2 MB
+              <input type="file" accept=".pdf,application/pdf" className="mt-2 block w-full"
+                onChange={event => { setFile(event.target.files[0]); event.target.value = '' }} />
+            </label>
+            {file && <p className="break-all">{file.name} · {formatFileSize(file)}</p>}
+            <div className="flex flex-wrap gap-4">
+              <button disabled={!file} className="rounded-lg bg-violet-600 px-4 py-2 disabled:opacity-50" onClick={() => request('PUT')}>{available ? 'Replace CV' : 'Attach CV'}</button>
+              <button className="text-rose-300" onClick={() => request('DELETE')}>Withdraw application</button>
+            </div>
+          </div> : <p>Only pending applications can be changed or withdrawn.</p>}
+        </fieldset>
+        <p role="status">{busy ? 'Working…' : message}</p>
+      </section>
     </main>
   )
 }

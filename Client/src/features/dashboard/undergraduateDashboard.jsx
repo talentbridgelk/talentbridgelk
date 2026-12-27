@@ -1,3 +1,6 @@
+import '../dashboard/recruitment.css'
+import History from './History.jsx'
+import toast from 'react-hot-toast'
 import { getSkillMatchPercent } from "../jobs/data/skillMatch.js";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -36,10 +39,9 @@ export default function UndergraduateDashboard() {
 
     Promise.all([
       apiFetch("/applications/me", { headers: authHeaders }),
-      apiFetch("/profile/saved", { headers: authHeaders }),
-      apiFetch("/profile/me", { headers: authHeaders }).catch(() => null),
+      apiFetch("/study", { headers: authHeaders }),
     ])
-      .then(([applicationData, savedData, profileData]) => {
+      .then(([applicationData, profileData]) => {
         if (!active) return;
         const normalizedApplications = applicationData.map((application) => {
           const job = application.job || {};
@@ -47,13 +49,16 @@ export default function UndergraduateDashboard() {
           const requiredSkills = job.skills || [];
           const skillMatch = getSkillMatchPercent(requiredSkills, candidateSkills);
           const status =
-            application.status === "shortlisted"
+            application.status?.toLowerCase() === "shortlisted"
               ? "Shortlisted"
-              : application.status === "rejected"
+              : application.status?.toLowerCase() === "rejected"
                 ? "Rejected"
                 : "Pending";
 
           return {
+            decisions: application.decisions || [],
+            rejectionReason: application.rejectionReason,
+            createdAt: application.createdAt,
             id: application._id || application.id,
             jobId: job._id || job.id,
             opportunity: job.title || "Unknown opportunity",
@@ -69,7 +74,7 @@ export default function UndergraduateDashboard() {
 
         setApplications(normalizedApplications);
         setSavedJobs(
-          savedData.map((job) => ({
+          profileData.saved.map((job) => ({
             ...job,
             id: job._id || job.id,
           })),
@@ -88,6 +93,23 @@ export default function UndergraduateDashboard() {
     };
   }, [currentUser?.id, authHeaders]);
 
+  const [read, setRead] = useState([]);
+  const [removing, setRemoving] = useState("");
+  const notifications = applications.filter(a=>a.status!=="Pending").map(a=>({
+    ...a, key: "tblk.notice."+currentUser?.id+"."+a.id+"."+(a.decisions.at(-1)?._id || a.status),
+  })).filter(a=>{
+    if (read.includes(a.key)) return false;
+    try { return !localStorage.getItem(a.key); } catch { return true; }
+  });
+  async function unsave(id) {
+    setRemoving(id);
+    try {
+      await apiFetch("/study/saved/"+id,{method:"PUT", headers:authHeaders, body:JSON.stringify({saved:false})});
+      setSavedJobs(list=>list.filter(j=>j.id!==id));
+      toast.success("Bookmark removed");
+    } catch (e) { toast.error(e.message); }
+    finally { setRemoving(""); }
+  }
   return (
     <div className="min-h-screen bg-[#0b0b14] text-white">
       <main className="mx-auto w-full max-w-[1440px] px-6 py-8 lg:px-8">
@@ -127,6 +149,15 @@ export default function UndergraduateDashboard() {
           <div className="mb-6 text-sm text-gray-400">Loading database records...</div>
         )}
 
+        {notifications.map(a=><div role="status" key={a.key} className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/30 bg-violet-500/10 p-4">
+          <div className="min-w-0 break-words"><strong>{a.opportunity} · {a.status}</strong>
+            <p className="text-sm text-slate-300">{a.company} {a.rejectionReason && "— "+a.rejectionReason}</p>
+          </div>
+          <button className="text-sm text-violet-300" onClick={()=>{
+            setRead(list=>[...list,a.key]);
+            try { localStorage.setItem(a.key,"1"); } catch { /* Session only */ }
+          }}>Mark as read</button>
+        </div>)}
         {/* Dashboard Statistics */}
         <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {[
@@ -232,7 +263,7 @@ export default function UndergraduateDashboard() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="recruitment-table w-full text-left text-sm">
                 <thead className="bg-white/[0.03] text-xs text-gray-400">
                   <tr>
                     <th className="px-6 py-4">Opportunity</th>
@@ -256,23 +287,25 @@ export default function UndergraduateDashboard() {
                       key={application.id}
                       className="transition hover:bg-white/[0.02]"
                     >
-                      <td className="px-6 py-5 font-medium text-white">
+                      <td data-field="Opportunity" className="px-6 py-5 font-medium text-white">
                         {application.opportunity}
+                        {application.rejectionReason && <p className="max-w-xs whitespace-normal break-words text-sm text-rose-300">{application.rejectionReason}</p>}
+                        <History record={application} />
                       </td>
 
-                      <td className="px-6 py-5 text-gray-400">
+                      <td data-field="Company" className="px-6 py-5 text-gray-400">
                         {application.company} · {application.location}
                       </td>
 
-                      <td className="px-6 py-5 font-semibold text-purple-300">
+                      <td data-field="Skill match" className="px-6 py-5 font-semibold text-purple-300">
                         {application.skillMatch}
                       </td>
 
-                      <td className="px-6 py-5 text-gray-400">
+                      <td data-field="Applied" className="px-6 py-5 text-gray-400">
                         {application.appliedDate}
                       </td>
 
-                      <td className="px-6 py-5">
+                      <td data-field="Status" className="px-6 py-5">
                         <span
                           className={`rounded-full px-3 py-1 text-xs font-medium ${
                             application.status === "Shortlisted"
@@ -286,7 +319,7 @@ export default function UndergraduateDashboard() {
                         </span>
                       </td>
 
-                      <td className="px-6 py-5 text-right">
+                      <td data-field="Actions" className="px-6 py-5 text-right">
                         <button
                           type="button"
                           disabled={!application.jobId}
@@ -294,6 +327,14 @@ export default function UndergraduateDashboard() {
                           className="font-medium text-purple-400 transition hover:text-purple-300"
                         >
                           View job
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!application.jobId}
+                          onClick={() => navigate(`/jobs/${application.jobId}/apply`)}
+                          className="ml-3 font-medium text-purple-300 hover:text-white"
+                        >
+                          Manage application
                         </button>
                       </td>
                     </tr>
@@ -321,28 +362,27 @@ export default function UndergraduateDashboard() {
                 <div className="p-6 text-center text-sm text-gray-400">
                   No saved opportunities yet.
                 </div>
-              ) : savedJobs.map((job) => (
-                <div
-                  key={job.id}
-                  className="flex flex-col justify-between gap-4 p-6 transition hover:bg-white/[0.02] sm:flex-row sm:items-center"
-                >
+              ) : savedJobs.map((job) => {
+                const match = profile ? getSkillMatchPercent(job.skills || [],profile.skills || []) : null;
+                const applied = applications.find(a=>a.jobId===job.id);
+                return <article key={job.id} className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 p-5">
                   <div>
-                    <h3 className="font-semibold text-white">{job.title}</h3>
-
-                    <p className="mt-1 text-sm text-gray-400">
-                      {job.company} · {job.location}
+                    <h3 className="font-semibold">{job.title}</h3>
+                    <p className="mt-1 text-sm text-slate-400">{job.company} · {job.location}</p>
+                    <p className="mt-2 text-sm text-violet-300">{match==null?"Match unavailable":match+"% skill match"}
+                      {!job.isOpen && <span className="ml-3 rounded bg-amber-500/15 px-2 py-1 text-amber-300">Closed</span>}
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/jobs/${job.id}`)}
-                    className="w-fit rounded-lg border border-purple-500/30 px-4 py-2 text-sm font-medium text-purple-400 transition hover:bg-purple-500/10"
-                  >
-                    View Opportunity
-                  </button>
-                </div>
-              ))}
+                  <div className="flex flex-wrap items-center gap-4 text-sm text-violet-300">
+                    <button onClick={()=>navigate("/jobs/"+job.id)}>View job</button>
+                    {job.isOpen && <button onClick={()=>navigate("/roadmap?job="+job.id)}>View skill gaps</button>}
+                    {(job.isOpen || applied) && <button className="rounded-lg bg-violet-600 px-3 py-2 text-white" onClick={()=>navigate("/jobs/"+job.id+"/apply")}>
+                      {applied?"Already applied · "+applied.status:"Apply now"}
+                    </button>}
+                    <button disabled={!!removing} onClick={()=>unsave(job.id)} className="text-rose-300">Unsave</button>
+                  </div>
+                </article>
+              })}
             </div>
           </section>
         )}

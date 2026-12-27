@@ -11,7 +11,7 @@ const jobSchema = new mongoose.Schema(
     category: { type: String, trim: true, default: '' },
     type: {
       type: String,
-      enum: ['Internship', 'Full-time', 'Part-time', 'Full-time Job', 'Remote', 'Hybrid'],
+      enum: ['Internship', 'Full-time', 'Part-time', 'Contract', 'Full-time Job', 'Remote', 'Hybrid'],
       default: 'Internship',
     },
     workMode: {
